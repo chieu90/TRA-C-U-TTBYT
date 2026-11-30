@@ -24,7 +24,7 @@ concurrency:
 jobs:
   cap-nhat:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,7 +43,10 @@ jobs:
       - name: Lấy kết quả trúng thầu từ muasamcong
         run: python3 co_so_y_te.py
         continue-on-error: true
+        timeout-minutes: 60  # quá giờ thì bỏ qua bước này, các bước sau vẫn chạy
       - name: Đẩy dữ liệu nếu có thay đổi
+        # luôn chạy (kể cả khi bước trước bị huỷ/lỗi/quá giờ) để phần đã cập nhật xong vẫn được lưu
+        if: always()
         run: |
           # kèm file KQ năm cũ (co_so_y_te.py tự lưu khi sang năm mới)
           FILES="data/goi_thau.json data/bao_gia.json data/co_so_y_te.json data/trung_thau.json data/duong_huyet.json $(ls data/trung_thau_20*.json data/duong_huyet_20*.json 2>/dev/null | tr '\n' ' ')"
