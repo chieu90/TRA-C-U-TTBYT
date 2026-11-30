@@ -95,7 +95,9 @@ def package(row, data):
         category = g.clean(item.get("categoryName") or item.get("lotName"))
         if not name or g.norm(name) in ("không yêu cầu", "không áp dụng", "không", "-"):
             name = category
-        group = g.group_of(name, kw, item.get("unit")) or g.group_of(category, kw, item.get("unit"))
+        # tên nhóm hàng hay viết tắt "TB" = thiết bị (vd "Vật tư TB"), không phải lao (TB) → đổi trước khi dò nhóm
+        cat_kw = re.sub(r"\bTB\b", "thiết bị", category or "", flags=re.I)
+        group = g.group_of(name, kw, item.get("unit")) or g.group_of(cat_kw, kw, item.get("unit"))
         if not group or group in getattr(g, "BO_NHOM_BG", set()):
             continue
         quantity = g.num(item.get("quantity"))
