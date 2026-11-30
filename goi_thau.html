@@ -312,6 +312,10 @@ function render() {
   more();
 }
 
+// gói đã quá hạn đóng thầu: link muasamcong sang bước "Biên bản mở thầu" (link lưu lúc quét là bước Thông báo mời thầu)
+function linkMsc(p, d) {
+  return d <= 0 ? String(p.link || '').replace('stepCode=notify-contractor-step-1-tbmt', 'stepCode=notify-contractor-step-2-kqmt') : p.link;
+}
 // vẽ thêm PAGE gói tiếp theo (tự gọi khi cuộn gần cuối danh sách)
 function more() {
   const pkgs = window._view || [], words = WORDS;
@@ -324,8 +328,8 @@ function more() {
       <div class="pk-top"><span class="code">${esc(p.ma)}</span><span class="chip">${esc(p.hinh_thuc)}</span>${p.isNew ? '<span class="chip new">Mới</span>' : ''}${dl}${uqChip(p.uy_quyen)}</div>
       <h3 class="pk-name">${esc(p.ten)}</h3>
       <div class="pk-meta"><span>Chủ đầu tư: <b>${hl(p.cdt, words)}</b></span>${p.tinh ? `<span>Tỉnh/TP: <b>${esc(p.tinh)}</b></span>` : ''}
-        <span>Hạn: <b>${esc(p.han)}</b></span>${p.tg_hd && p.tg_hd.text ? `<span>Thực hiện HĐ: <b>${esc(p.tg_hd.text)}</b>${p.tg_hd.text.includes('ngày') ? '' : ` (${p.tg_hd.ngay} ngày)`}</span>` : ''}${p.gia_goi ? `<span>Giá gói: <b>${fmt(p.gia_goi)} đ</b></span>` : ''}
-        <a href="${esc(p.link)}" target="_blank" rel="noopener">Xem trên muasamcong ↗</a></div>
+        <span>Hạn: <b>${esc(p.han)}</b></span>${p.tg_hd && p.tg_hd.text ? `<span>Thực hiện HĐ: <b>${esc(p.tg_hd.text)}</b>${p.tg_hd.text.includes('ngày') || !p.tg_hd.ngay ? '' : ` (${p.tg_hd.ngay} ngày)`}</span>` : ''}${p.gia_goi ? `<span>Giá gói: <b>${fmt(p.gia_goi)} đ</b></span>` : ''}
+        <a href="${esc(linkMsc(p, d))}" target="_blank" rel="noopener">${d <= 0 && /notify-contractor-step-1-tbmt/.test(p.link || '') ? 'Xem biên bản mở thầu trên muasamcong ↗' : 'Xem trên muasamcong ↗'}</a></div>
 </div>
       <div class="scroll"><table class="tbl"><thead><tr><th>Mặt hàng</th><th>ĐVT</th><th style="text-align:right">Số lượng</th><th style="text-align:right">Giá trần lô</th><th style="text-align:right">Đơn giá ước tính</th><th>Hãng / xuất xứ</th><th>Thông số kỹ thuật</th></tr></thead><tbody>
       ${p.items.map(h => `<tr>
