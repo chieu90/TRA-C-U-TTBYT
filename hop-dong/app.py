@@ -168,6 +168,7 @@ CREATE TABLE IF NOT EXISTS chi_tien (
 
 # cột thêm sau khi database đã có dữ liệu: (bảng, cột, kiểu)
 COT_THEM = [
+    ("gui_ts", "link", "TEXT DEFAULT ''"),
     ("nguoi_dung", "email", "TEXT DEFAULT ''"),
     ("nguoi_dung", "duoc_xoa", "INTEGER DEFAULT 0"),
     ("khach_hang", "dai_dien", "TEXT DEFAULT ''"), ("khach_hang", "chuc_vu", "TEXT DEFAULT ''"),
@@ -304,7 +305,7 @@ def mo_db():
     if not _san_sang:
         # trên PostgreSQL chỉ chạy khi thiếu cột thêm gần đây nhất (đổi bảng / cột này mỗi lần thêm bảng / cột)
         if not PG_URL or not db.execute("SELECT 1 AS v FROM information_schema.columns WHERE table_name = ? "
-                                        "AND column_name = ?", ("gui_ts", "tao_luc")).fetchone():
+                                        "AND column_name = ?", ("gui_ts", "link")).fetchone():
             db.khoi_tao()
         _san_sang = True
     return db
@@ -2261,10 +2262,10 @@ def ds_thong_so(c):
         bang = (f'<form method="post" action="/thong-so/tai">{an_csrf(c)}<div class="the cuon"><table><thead><tr><th></th>'
                 '<th>Ký mã hiệu</th><th>Tên thương mại</th><th>Nhãn hiệu</th><th>Quy cách</th><th>Loại</th>'
                 f'<th>ISO 13485 hết hạn</th><th class="so">Giá TM (đ)</th></tr></thead><tbody>{dong}</tbody></table></div>'
-                '<label class="o-tich"><input type="checkbox" name="bo_gia" value="1"> Bỏ 4 cột giá khi tải</label>'
+                '<label class="o-tich"><input type="checkbox" name="bo_gia" value="1"> Bỏ 4 cột giá</label>'
                 '<div class="hang-nut"><button class="nut" formaction="/thong-so/gui">Tiếp tục: gửi TSKT cho khách →</button>'
-                '<button class="nut phu">Chỉ tải Excel các mã đã chọn</button>'
-                '<button class="nut phu" name="tat_ca" value="1">Tải Excel tất cả kết quả</button></div>'
+                '<button class="nut phu">Chỉ tạo Google Sheet các mã đã chọn</button>'
+                '<button class="nut phu" name="tat_ca" value="1">Tạo Google Sheet tất cả kết quả</button></div>'
                 f'<input type="hidden" name="q" value="{e(tu)}"><input type="hidden" name="nh" value="{e(nh)}"></form>')
         if n > len(ds):
             bang += f'<p class="mo">Đang hiện {len(ds)} / {n} dòng. Gõ thêm để thu hẹp.</p>'
@@ -2366,7 +2367,7 @@ def ts_xem(c, tid):
     return trang(c, h["ma"], f"""
       <div class="dau-trang"><h1>{e(h["ma"])}</h1>
         <form method="post" action="/thong-so/tai">{an_csrf(c)}<input type="hidden" name="ts_{tid}" value="1">
-          <button class="nut">Tải Excel</button> <button class="nut phu" name="bo_gia" value="1">Tải Excel (bỏ giá)</button></form></div>
+          <button class="nut">Tạo Google Sheet</button> <button class="nut phu" name="bo_gia" value="1">Tạo Google Sheet (bỏ giá)</button></form></div>
       <div class="the cuon"><table><tbody>{dong}</tbody></table></div>{sua}{xoa}
       <p><a href="/thong-so" data-quay-lai>← Quay lại</a></p>""", "ts")
 
@@ -2379,7 +2380,7 @@ def ts_xoa(c, tid):
 
 
 def ts_tai(c):
-    """Tải Excel các dòng đã chọn (hoặc tất cả kết quả tìm) — đủ 24 cột như sheet TSKT, tùy chọn bỏ 4 cột giá."""
+    """Tạo Google Sheet các dòng đã chọn (hoặc tất cả kết quả tìm) — đủ 24 cột như sheet TSKT, tùy chọn bỏ 4 cột giá."""
     if c.form.get("tat_ca") == "1":
         dk, ts = tim_ts(c.form.get("q", "").strip())
         if c.form.get("nh"):
@@ -2389,11 +2390,12 @@ def ts_tai(c):
     else:
         ids = [int(k[3:]) for k in c.form if re.fullmatch(r"ts_\d+", k)][:300]
         if not ids:
-            raise Loi(400, "Chưa chọn dòng nào. Tích vào ô đầu dòng rồi bấm tải.")
+            raise Loi(400, "Chưa chọn dòng nào. Tích vào ô đầu dòng rồi bấm tạo.")
         ds = c.db.execute(f"SELECT * FROM thong_so WHERE id IN ({', '.join('?' * len(ids))}) ORDER BY nhan_hieu, ma", ids).fetchall()
     if not ds:
         raise Loi(400, "Không có dòng nào để tải.")
-    return Tep(*xlsx_tu_dong(ds, c.form.get("bo_gia") == "1"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    ten, dl = xlsx_tu_dong(ds, c.form.get("bo_gia") == "1")
+    return trang_sheet(c, "Thông số kỹ thuật", ten[:-5], tao_sheet_drive(c, ten[:-5], dl, "Thông số kỹ thuật"), "/thong-so", "ts")
 
 
 # ───────────────────────── gửi TSKT cho khách: chọn mã → điền khách / đơn vị sử dụng / ngày gửi → lưu lịch sử + tải Excel ─────────────────────────
@@ -2417,6 +2419,10 @@ def goi_y_cot_gui(c, cot, ma):
         f"SELECT DISTINCT {cot} AS v FROM gui_ts WHERE {cot} <> '' ORDER BY {cot}").fetchall()) + "</datalist>")
 
 
+def ten_sheet_gui(ai, ngay_gui):
+    return f"TSKT – {ai} – {ngay(ngay_gui) or ngay_gui}"[:150]
+
+
 def ts_gui(c):
     f = c.form
     if f.get("buoc") == "luu":
@@ -2429,14 +2435,18 @@ def ts_gui(c):
         if not (khach or don_vi):
             raise Loi(400, "Hãy ghi Khách hàng hoặc Đơn vị sử dụng.")
         ngay_gui = c.ngay("ngay_gui", "Ngày gửi", bat_buoc=True)
-        gid = c.db.them("INSERT INTO gui_ts (ngay_gui, khach, don_vi_sd, hinh_thuc, muc_dich, ghi_chu, bo_gia, ids, cac_ma, so_ma, nguoi_id, tao_luc) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ds_day = c.db.execute(f"SELECT * FROM thong_so WHERE id IN ({', '.join('?' * len(ds))}) ORDER BY nhan_hieu, ma",
+                              [r["id"] for r in ds]).fetchall()
+        _, dl = xlsx_tu_dong(ds_day, f.get("bo_gia") == "1")
+        link = tao_sheet_drive(c, ten_sheet_gui(khach or don_vi, ngay_gui), dl, "Thông số kỹ thuật")
+        gid = c.db.them("INSERT INTO gui_ts (ngay_gui, khach, don_vi_sd, hinh_thuc, muc_dich, ghi_chu, bo_gia, ids, cac_ma, so_ma, nguoi_id, tao_luc, link) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (ngay_gui, khach, don_vi, (f.get("hinh_thuc") or "")[:50], (f.get("muc_dich") or "").strip()[:500],
                          (f.get("ghi_chu") or "").strip()[:2000], 1 if f.get("bo_gia") == "1" else 0,
                          ",".join(str(r["id"]) for r in ds), ", ".join(r["ma"] for r in ds)[:5000], len(ds), c.user["id"],
-                         datetime.now().isoformat(timespec="seconds")))
+                         datetime.now().isoformat(timespec="seconds"), link))
         c.db.commit()
-        return Chuyen(f"/thong-so/gui/{gid}?tai=1", "Đã lưu vào lịch sử gửi TSKT. File Excel đang được tải xuống.")
+        return Chuyen(f"/thong-so/gui/{gid}", "Đã lưu vào lịch sử gửi TSKT và tạo Google Sheet trên Drive. Bấm Mở Google Sheet để gửi link cho khách.")
     if f.get("tu"):                                         # gửi lại: lấy các mã của một lần gửi cũ
         ids = [int(x) for x in (lay_gui(c, f["tu"])["ids"] or "").split(",") if x.isdigit()]
     else:
@@ -2448,7 +2458,8 @@ def ts_gui(c):
                    for h in ds)
     return trang(c, "Gửi thông số kỹ thuật", f"""
       <h1>Gửi thông số kỹ thuật <span class="dem">{len(ds)} mã</span></h1>
-      <p class="mo">Ghi lại gửi cho ai, đơn vị nào dùng và ngày gửi. Bấm Lưu thì app lưu vào <a href="/thong-so/lich-su">lịch sử gửi</a> và tải file Excel.</p>
+      <p class="mo">Ghi lại gửi cho ai, đơn vị nào dùng và ngày gửi. Bấm Lưu thì app lưu vào <a href="/thong-so/lich-su">lịch sử gửi</a>
+        và tạo Google Sheet trên Drive (ai có link đều sửa được) để bạn gửi link cho khách.</p>
       <div class="the cuon"><table><thead><tr><th>Ký mã hiệu</th><th>Tên thương mại</th><th>Nhãn hiệu</th><th>Quy cách</th></tr></thead>
         <tbody>{dong}</tbody></table></div>
       <form method="post" class="the luoi">{an_csrf(c)}<input type="hidden" name="buoc" value="luu">
@@ -2459,8 +2470,8 @@ def ts_gui(c):
         <label>Hình thức gửi {chon("hinh_thuc", HINH_THUC_GUI, "Email")}</label>
         <label class="rong">Mục đích / gói thầu<input name="muc_dich" placeholder="VD: Gói thầu hóa chất xét nghiệm 2027 – BV Bạch Mai"></label>
         <label class="rong">Ghi chú<textarea name="ghi_chu" rows="2"></textarea></label>
-        <label class="o-tich rong"><input type="checkbox" name="bo_gia" value="1"{" checked" if f.get("bo_gia") == "1" else ""}> Bỏ 4 cột giá trong file Excel</label>
-        <div class="hang-nut rong"><button class="nut">Lưu và tải Excel</button> <a href="/thong-so" data-quay-lai>← Quay lại chọn mã</a></div>
+        <label class="o-tich rong"><input type="checkbox" name="bo_gia" value="1"{" checked" if f.get("bo_gia") == "1" else ""}> Bỏ 4 cột giá trong Google Sheet</label>
+        <div class="hang-nut rong"><button class="nut">Lưu và tạo Google Sheet</button> <a href="/thong-so" data-quay-lai>← Quay lại chọn mã</a></div>
         {goi_y_khach(c)}{goi_y_cot_gui(c, "don_vi_sd", "ds-dvsd")}</form>""", "ts")
 
 
@@ -2470,7 +2481,9 @@ def ts_gui_xem(c, gid):
     dong = "".join(f'<tr><td><a href="/thong-so/{h["id"]}">{e(h["ma"])}</a></td><td>{e(h["ten_tm"] or h["ten"])}</td>'
                    f'<td>{e(h["nhan_hieu"])}</td><td>{e(h["quy_cach"])}</td></tr>' for h in ds)
     mat = len(ds) < (g["so_ma"] or 0)
-    tai = f'<a class="nut" href="/thong-so/gui/{g["id"]}/tai"' + (' data-tai-ngay' if c.q.get("tai") == "1" else "") + ">Tải lại Excel</a>"
+    tai = ((f'<a class="nut" href="{e(g["link"])}" target="_blank" rel="noopener noreferrer">Mở Google Sheet</a> ' if g["link"] else "")
+           + f'<form method="post" action="/thong-so/gui/{g["id"]}/tao-lai" class="trong-dong">{an_csrf(c)}'
+             f'<button class="nut phu">{"Tạo lại Sheet theo TSKT hiện tại" if g["link"] else "Tạo Google Sheet"}</button></form>')
     o_ = lambda nhan, v: f'<tr><th>{nhan}</th><td>{e(v) if v else "<span class=mo>—</span>"}</td></tr>'
     return trang(c, "Lần gửi TSKT", f"""
       <div class="dau-trang"><h1>Gửi TSKT ngày {e(ngay(g["ngay_gui"]) or g["ngay_gui"])}</h1>
@@ -2478,25 +2491,27 @@ def ts_gui_xem(c, gid):
           <button class="nut phu">Gửi các mã này cho khách khác</button></form></div></div>
       <div class="the cuon"><table><tbody>
         {o_("Khách hàng", g["khach"])}{o_("Đơn vị sử dụng", g["don_vi_sd"])}{o_("Hình thức", g["hinh_thuc"])}
-        {o_("Mục đích / gói thầu", g["muc_dich"])}{o_("Ghi chú", g["ghi_chu"])}{o_("File Excel", "Bỏ 4 cột giá" if g["bo_gia"] else "Có cột giá")}
+        {o_("Mục đích / gói thầu", g["muc_dich"])}{o_("Ghi chú", g["ghi_chu"])}{o_("Google Sheet", ("Bỏ 4 cột giá" if g["bo_gia"] else "Có cột giá") + (" · " + g["link"] if g["link"] else ""))}
         {o_("Người tạo", g["nguoi"])}{o_("Tạo lúc", (g["tao_luc"] or "").replace("T", " ")[:16])}</tbody></table></div>
       <h2>{g["so_ma"]} mã đã gửi</h2>
       {'<p class="thong-bao loi">Có mã đã bị xóa khỏi danh mục TSKT. Các mã đã gửi: ' + e(g["cac_ma"]) + '</p>' if mat else ""}
       <div class="the cuon"><table><thead><tr><th>Ký mã hiệu</th><th>Tên thương mại</th><th>Nhãn hiệu</th><th>Quy cách</th></tr></thead>
         <tbody>{dong}</tbody></table></div>
-      <p class="mo">File Excel tải lại lấy theo thông số hiện tại trong app.</p>
+      <p class="mo">Tạo lại Sheet sẽ lấy thông số hiện tại trong app và thay link cũ trong lịch sử.</p>
       {nut_xoa(c, f"/thong-so/gui/{g['id']}/xoa", "Xóa lần gửi này khỏi lịch sử?", "Xóa khỏi lịch sử")}
       <p><a href="/thong-so/lich-su">← Lịch sử gửi TSKT</a></p>""", "tsl")
 
 
-def ts_gui_tai(c, gid):
+def ts_gui_tao_lai(c, gid):
     g = lay_gui(c, gid)
     ds = ts_cua_gui(c, g)
     if not ds:
         raise Loi(400, "Các mã của lần gửi này không còn trong danh mục TSKT.")
     _, dl = xlsx_tu_dong(ds, bool(g["bo_gia"]))
-    ten = ten_tep_an_toan(f"TSKT_{g['khach'] or g['don_vi_sd']}_{g['ngay_gui']}")[:90] + ".xlsx"
-    return Tep(ten, dl, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    link = tao_sheet_drive(c, ten_sheet_gui(g["khach"] or g["don_vi_sd"], g["ngay_gui"]), dl, "Thông số kỹ thuật")
+    c.db.execute("UPDATE gui_ts SET link = ? WHERE id = ?", (link, g["id"]))
+    c.db.commit()
+    return Chuyen(f"/thong-so/gui/{g['id']}", "Đã tạo Google Sheet mới theo thông số hiện tại.")
 
 
 def ts_gui_xoa(c, gid):
@@ -2526,7 +2541,8 @@ def ts_lich_su(c):
         f'<tr><td>{e(ngay(g["ngay_gui"]) or g["ngay_gui"])}</td><td><a href="/thong-so/gui/{g["id"]}">{e(g["khach"] or "—")}</a></td>'
         f'<td>{e(g["don_vi_sd"])}</td><td>{e(g["cac_ma"][:120])}{"…" if len(g["cac_ma"] or "") > 120 else ""} <span class="dem">{g["so_ma"]}</span></td>'
         f'<td>{e(g["hinh_thuc"])}</td>' + (f'<td>{e(g["nguoi"])}</td>' if c.ql else "")
-        + f'<td class="thao-tac"><a href="/thong-so/gui/{g["id"]}/tai">Tải Excel</a></td></tr>' for g in ds)
+        + '<td class="thao-tac">' + (f'<a href="{e(g["link"])}" target="_blank" rel="noopener noreferrer">Mở Sheet</a>' if g["link"] else "")
+        + "</td></tr>" for g in ds)
     nguoi = ""
     if c.ql:
         nguoi = "<label>Người tạo " + chon("nguoi", [(u["id"], u["ho_ten"]) for u in c.db.execute(
@@ -2712,6 +2728,34 @@ def _tim_theo_ma(c, ma):
         if ung and not dung:
             goi_y.append(f"{m} khớp một phần: " + ", ".join(r["ma"] for r in chon_))
     return ds, khong, goi_y
+
+
+def tao_sheet_drive(c, ten, dl, thu_muc):
+    """Tạo Google Sheet (ai có link đều sửa được) trên Drive đã kết nối, từ nội dung .xlsx → link. Không có bản Excel thay thế."""
+    if not da_ket_noi(c):
+        raise Loi(400, "App chưa kết nối Google Drive nên chưa tạo được Google Sheet. "
+                       + ("Vào Hợp đồng → Mẫu hợp đồng để kết nối (làm một lần)." if c.ql else "Nhờ quản lý kết nối ở mục Mẫu hợp đồng."))
+    try:
+        kq = goi_google(c, "tao_sheet", ten=ten[:150], xlsx=base64.b64encode(dl).decode(), quyen="sua", thu_muc=thu_muc)
+    except Loi as loi:
+        if "không hợp lệ" in loi.tb:
+            raise Loi(400, "Đoạn mã Apps Script đang chạy là bản cũ, chưa tạo được Google Sheet. Vào mục Mẫu hợp đồng chép đoạn mã "
+                           "mới, dán đè trong Apps Script, bấm Lưu, rồi Triển khai → Quản lý các lần triển khai → bút chì → "
+                           "Phiên bản: Phiên bản mới → Triển khai.")
+        raise
+    url = kq.get("url") or ""
+    if not url.startswith("https://docs.google.com/spreadsheets/"):
+        raise Loi(502, "Google không trả về link Google Sheet. Thử lại sau ít phút.")
+    return url
+
+
+def trang_sheet(c, tieu_de, ten, url, quay_lai, muc):
+    return trang(c, tieu_de, f"""
+      <h1>{e(tieu_de)}</h1>
+      <div class="the"><p>Đã tạo Google Sheet <b>{e(ten)}</b> trên Drive (thư mục của app, ai có link đều sửa được).</p>
+        <div class="hang-nut"><a class="nut" href="{e(url)}" target="_blank" rel="noopener noreferrer">Mở Google Sheet</a>
+          <a class="nut phu" href="{e(quay_lai)}">← Quay lại</a></div>
+        <p class="mo">Link: <a href="{e(url)}" target="_blank" rel="noopener noreferrer">{e(url)}</a></p></div>""", muc)
 
 
 def tao_link_ts(c, ds, bo_gia):
@@ -5970,8 +6014,9 @@ def kqb_pivot(c):
         dong = [[nhan_h(h)] + ([o.get((h, k), 0) for k in cac_cot] if cot != "-" else []) + [t_hang[h]] for h in cac_hang]
         dong.append(["Tổng cộng"] + ([t_cot.get(k, 0) for k in cac_cot] if cot != "-" else []) + [tong])
         so_cot = len(tieu_de)
-        return Tep("pivot-ban-hang.xlsx", xlsx_ts.tao("Pivot", tieu_de, [60] + [14] * (so_cot - 1), dong, tuple(range(1, so_cot))),
-                   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        ten = f"Pivot bán hàng – {CHIEU_KQB[hang][0]}" + (f" × {CHIEU_KQB[cot][0]}" if cot != "-" else "") + f" – {date.today().strftime('%d/%m/%Y')}"
+        url = tao_sheet_drive(c, ten, xlsx_ts.tao("Pivot", tieu_de, [60] + [14] * (so_cot - 1), dong, tuple(range(1, so_cot))), "Bán hàng")
+        return trang_sheet(c, "Bảng pivot bán hàng", ten, url, "/ket-qua-ban/pivot?" + urllib.parse.urlencode({k: v for k, v in q.items() if k != "xuat"}), "kqp")
     if not ds:
         than = '<div class="the trong">Không có dữ liệu với bộ lọc này.</div>'
     else:
@@ -5990,7 +6035,7 @@ def kqb_pivot(c):
                       + f'<td class="so"><b>{so(tong)}</b></td><td class="so">100%</td></tr>')
         xuat = "?" + urllib.parse.urlencode({**q, "xuat": "1"})
         than = (f'<div class="dau-trang"><p class="mo">{len(cac_hang)} dòng × {len(cac_cot) if cot != "-" else 1} cột · {GIA_TRI_KQB[gt][0].lower()}</p>'
-                f'<a class="nut phu" href="{e(xuat)}">Tải Excel</a></div>'
+                f'<a class="nut phu" href="{e(xuat)}">Tạo Google Sheet</a></div>'
                 f'<div class="the cuon pivot"><table><thead><tr>{dau}</tr></thead><tbody>{than_bang}</tbody></table></div>')
     return trang(c, "Bảng pivot bán hàng", f"""
       <div class="dau-trang"><h1>Bảng pivot bán hàng</h1><a class="nut phu" href="/ket-qua-ban">← Kết quả bán hàng</a></div>
@@ -6100,7 +6145,7 @@ TUYEN = [
     ("POST", r"/thong-so/gui", ts_gui, "nd"),
     ("GET", r"/thong-so/lich-su", ts_lich_su, "nd"),
     ("GET", r"/thong-so/gui/(\d+)", ts_gui_xem, "nd"),
-    ("GET", r"/thong-so/gui/(\d+)/tai", ts_gui_tai, "nd"),
+    ("POST", r"/thong-so/gui/(\d+)/tao-lai", ts_gui_tao_lai, "nd"),
     ("POST", r"/thong-so/gui/(\d+)/xoa", ts_gui_xoa, "nd"),
     ("GET|POST", r"/thong-so/(\d+)", ts_xem, "nd"),
     ("POST", r"/thong-so/(\d+)/xoa", ts_xoa, "ql"),
