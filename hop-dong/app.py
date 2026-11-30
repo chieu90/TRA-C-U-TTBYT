@@ -150,6 +150,10 @@ CREATE TABLE IF NOT EXISTS tai_lieu (
   nguoi_id INTEGER REFERENCES nguoi_dung(id), cap_nhat TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS tai_lieu_tep (
   tai_lieu_id INTEGER NOT NULL UNIQUE REFERENCES tai_lieu(id) ON DELETE CASCADE, noi_dung BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS gui_ts (
+  id INTEGER PRIMARY KEY, ngay_gui TEXT NOT NULL, khach TEXT DEFAULT '', don_vi_sd TEXT DEFAULT '', hinh_thuc TEXT DEFAULT '',
+  muc_dich TEXT DEFAULT '', ghi_chu TEXT DEFAULT '', bo_gia INTEGER DEFAULT 0, ids TEXT DEFAULT '', cac_ma TEXT DEFAULT '',
+  so_ma INTEGER DEFAULT 0, nguoi_id INTEGER REFERENCES nguoi_dung(id), tao_luc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS nguon_kqb (
   id INTEGER PRIMARY KEY, ten TEXT NOT NULL, link TEXT DEFAULT '', so_dong INTEGER DEFAULT 0, cot TEXT DEFAULT '', cap_nhat TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ket_qua_ban (
@@ -300,7 +304,7 @@ def mo_db():
     if not _san_sang:
         # trên PostgreSQL chỉ chạy khi thiếu cột thêm gần đây nhất (đổi bảng / cột này mỗi lần thêm bảng / cột)
         if not PG_URL or not db.execute("SELECT 1 AS v FROM information_schema.columns WHERE table_name = ? "
-                                        "AND column_name = ?", ("ket_qua_ban", "nhan_vien")).fetchone():
+                                        "AND column_name = ?", ("gui_ts", "tao_luc")).fetchone():
             db.khoi_tao()
         _san_sang = True
     return db
@@ -517,7 +521,8 @@ UNG_DUNG = [
         ("/bao-gia", "Danh sách báo giá", "bg", "ds_bg", False), ("/bao-gia/moi", "Soạn báo giá", "bgm", "soan", False),
         ("/bao-gia/nhanh", "Soạn bằng chat", "bgn", "chat", False),
         ("/hang-hoa", "Hàng hóa", "hh", "hang_hoa", False),
-        ("/thong-so", "Thông số kỹ thuật", "ts", "mau", False)]),
+        ("/thong-so", "Thông số kỹ thuật", "ts", "mau", False),
+        ("/thong-so/lich-su", "Lịch sử gửi TSKT", "tsl", "ds_bg", False)]),
 ]
 
 
@@ -2243,6 +2248,7 @@ def ds_thong_so(c):
     nut = ""
     if c.ql:
         nut = '<a class="nut phu" href="/thong-so/moi">Thêm sản phẩm</a> <a class="nut phu" href="/thong-so/nhap">Nhập từ link / Excel</a>'
+    nut = '<a class="nut phu" href="/thong-so/lich-su">Lịch sử gửi</a> ' + nut
     if ds:
         dong = ""
         for h in ds:
@@ -2256,7 +2262,8 @@ def ds_thong_so(c):
                 '<th>Ký mã hiệu</th><th>Tên thương mại</th><th>Nhãn hiệu</th><th>Quy cách</th><th>Loại</th>'
                 f'<th>ISO 13485 hết hạn</th><th class="so">Giá TM (đ)</th></tr></thead><tbody>{dong}</tbody></table></div>'
                 '<label class="o-tich"><input type="checkbox" name="bo_gia" value="1"> Bỏ 4 cột giá khi tải</label>'
-                '<div class="hang-nut"><button class="nut">Tải Excel các mã đã chọn</button>'
+                '<div class="hang-nut"><button class="nut" formaction="/thong-so/gui">Tiếp tục: gửi TSKT cho khách →</button>'
+                '<button class="nut phu">Chỉ tải Excel các mã đã chọn</button>'
                 '<button class="nut phu" name="tat_ca" value="1">Tải Excel tất cả kết quả</button></div>'
                 f'<input type="hidden" name="q" value="{e(tu)}"><input type="hidden" name="nh" value="{e(nh)}"></form>')
         if n > len(ds):
@@ -2387,6 +2394,156 @@ def ts_tai(c):
     if not ds:
         raise Loi(400, "Không có dòng nào để tải.")
     return Tep(*xlsx_tu_dong(ds, c.form.get("bo_gia") == "1"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+# ───────────────────────── gửi TSKT cho khách: chọn mã → điền khách / đơn vị sử dụng / ngày gửi → lưu lịch sử + tải Excel ─────────────────────────
+HINH_THUC_GUI = [("Email", "Email"), ("Zalo", "Zalo"), ("Bản cứng", "Bản cứng"), ("Nộp hồ sơ thầu", "Nộp hồ sơ thầu"), ("Khác", "Khác")]
+
+
+def lay_gui(c, gid):
+    g = c.db.execute("SELECT g.*, u.ho_ten AS nguoi FROM gui_ts g LEFT JOIN nguoi_dung u ON u.id = g.nguoi_id WHERE g.id = ?", (int(gid),)).fetchone()
+    if not g or not (c.ql or g["nguoi_id"] == c.user["id"]):
+        raise Loi(404, "Không tìm thấy lần gửi này.")
+    return g
+
+
+def ts_cua_gui(c, g):
+    ids = [int(x) for x in (g["ids"] or "").split(",") if x.isdigit()]
+    return c.db.execute(f"SELECT * FROM thong_so WHERE id IN ({', '.join('?' * len(ids))}) ORDER BY nhan_hieu, ma", ids).fetchall() if ids else []
+
+
+def goi_y_cot_gui(c, cot, ma):
+    return (f'<datalist id="{ma}">' + "".join(f'<option value="{e(r["v"])}">' for r in c.db.execute(
+        f"SELECT DISTINCT {cot} AS v FROM gui_ts WHERE {cot} <> '' ORDER BY {cot}").fetchall()) + "</datalist>")
+
+
+def ts_gui(c):
+    f = c.form
+    if f.get("buoc") == "luu":
+        ids = [int(x) for x in (f.get("ids") or "").split(",") if x.isdigit()][:300]
+        ds = c.db.execute(f"SELECT id, ma FROM thong_so WHERE id IN ({', '.join('?' * len(ids))}) ORDER BY nhan_hieu, ma", ids).fetchall() if ids else []
+        if not ds:
+            raise Loi(400, "Chưa có mã nào. Quay lại danh sách TSKT để chọn.")
+        khach = (f.get("khach") or "").strip()[:300]
+        don_vi = (f.get("don_vi_sd") or "").strip()[:300]
+        if not (khach or don_vi):
+            raise Loi(400, "Hãy ghi Khách hàng hoặc Đơn vị sử dụng.")
+        ngay_gui = c.ngay("ngay_gui", "Ngày gửi", bat_buoc=True)
+        gid = c.db.them("INSERT INTO gui_ts (ngay_gui, khach, don_vi_sd, hinh_thuc, muc_dich, ghi_chu, bo_gia, ids, cac_ma, so_ma, nguoi_id, tao_luc) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (ngay_gui, khach, don_vi, (f.get("hinh_thuc") or "")[:50], (f.get("muc_dich") or "").strip()[:500],
+                         (f.get("ghi_chu") or "").strip()[:2000], 1 if f.get("bo_gia") == "1" else 0,
+                         ",".join(str(r["id"]) for r in ds), ", ".join(r["ma"] for r in ds)[:5000], len(ds), c.user["id"],
+                         datetime.now().isoformat(timespec="seconds")))
+        c.db.commit()
+        return Chuyen(f"/thong-so/gui/{gid}?tai=1", "Đã lưu vào lịch sử gửi TSKT. File Excel đang được tải xuống.")
+    if f.get("tu"):                                         # gửi lại: lấy các mã của một lần gửi cũ
+        ids = [int(x) for x in (lay_gui(c, f["tu"])["ids"] or "").split(",") if x.isdigit()]
+    else:
+        ids = [int(k[3:]) for k in f if re.fullmatch(r"ts_\d+", k)][:300]
+    if not ids:
+        raise Loi(400, "Chưa chọn mã nào. Tích vào ô đầu dòng rồi bấm Tiếp tục.")
+    ds = c.db.execute(f"SELECT * FROM thong_so WHERE id IN ({', '.join('?' * len(ids))}) ORDER BY nhan_hieu, ma", ids).fetchall()
+    dong = "".join(f'<tr><td>{e(h["ma"])}</td><td>{e(h["ten_tm"] or h["ten"])}</td><td>{e(h["nhan_hieu"])}</td><td>{e(h["quy_cach"])}</td></tr>'
+                   for h in ds)
+    return trang(c, "Gửi thông số kỹ thuật", f"""
+      <h1>Gửi thông số kỹ thuật <span class="dem">{len(ds)} mã</span></h1>
+      <p class="mo">Ghi lại gửi cho ai, đơn vị nào dùng và ngày gửi. Bấm Lưu thì app lưu vào <a href="/thong-so/lich-su">lịch sử gửi</a> và tải file Excel.</p>
+      <div class="the cuon"><table><thead><tr><th>Ký mã hiệu</th><th>Tên thương mại</th><th>Nhãn hiệu</th><th>Quy cách</th></tr></thead>
+        <tbody>{dong}</tbody></table></div>
+      <form method="post" class="the luoi">{an_csrf(c)}<input type="hidden" name="buoc" value="luu">
+        <input type="hidden" name="ids" value="{",".join(str(h["id"]) for h in ds)}">
+        <label class="rong">Khách hàng (nhà thầu / đại lý nhận TSKT)<input name="khach" list="ds-khach" autocomplete="off"></label>
+        <label class="rong">Đơn vị sử dụng (bệnh viện / CSYT)<input name="don_vi_sd" list="ds-dvsd" autocomplete="off"></label>
+        <label>Ngày gửi <b class="sao">*</b><input type="date" name="ngay_gui" value="{date.today().isoformat()}" required></label>
+        <label>Hình thức gửi {chon("hinh_thuc", HINH_THUC_GUI, "Email")}</label>
+        <label class="rong">Mục đích / gói thầu<input name="muc_dich" placeholder="VD: Gói thầu hóa chất xét nghiệm 2027 – BV Bạch Mai"></label>
+        <label class="rong">Ghi chú<textarea name="ghi_chu" rows="2"></textarea></label>
+        <label class="o-tich rong"><input type="checkbox" name="bo_gia" value="1"{" checked" if f.get("bo_gia") == "1" else ""}> Bỏ 4 cột giá trong file Excel</label>
+        <div class="hang-nut rong"><button class="nut">Lưu và tải Excel</button> <a href="/thong-so" data-quay-lai>← Quay lại chọn mã</a></div>
+        {goi_y_khach(c)}{goi_y_cot_gui(c, "don_vi_sd", "ds-dvsd")}</form>""", "ts")
+
+
+def ts_gui_xem(c, gid):
+    g = lay_gui(c, gid)
+    ds = ts_cua_gui(c, g)
+    dong = "".join(f'<tr><td><a href="/thong-so/{h["id"]}">{e(h["ma"])}</a></td><td>{e(h["ten_tm"] or h["ten"])}</td>'
+                   f'<td>{e(h["nhan_hieu"])}</td><td>{e(h["quy_cach"])}</td></tr>' for h in ds)
+    mat = len(ds) < (g["so_ma"] or 0)
+    tai = f'<a class="nut" href="/thong-so/gui/{g["id"]}/tai"' + (' data-tai-ngay' if c.q.get("tai") == "1" else "") + ">Tải lại Excel</a>"
+    o_ = lambda nhan, v: f'<tr><th>{nhan}</th><td>{e(v) if v else "<span class=mo>—</span>"}</td></tr>'
+    return trang(c, "Lần gửi TSKT", f"""
+      <div class="dau-trang"><h1>Gửi TSKT ngày {e(ngay(g["ngay_gui"]) or g["ngay_gui"])}</h1>
+        <div>{tai} <form method="post" action="/thong-so/gui" class="trong-dong">{an_csrf(c)}<input type="hidden" name="tu" value="{g["id"]}">
+          <button class="nut phu">Gửi các mã này cho khách khác</button></form></div></div>
+      <div class="the cuon"><table><tbody>
+        {o_("Khách hàng", g["khach"])}{o_("Đơn vị sử dụng", g["don_vi_sd"])}{o_("Hình thức", g["hinh_thuc"])}
+        {o_("Mục đích / gói thầu", g["muc_dich"])}{o_("Ghi chú", g["ghi_chu"])}{o_("File Excel", "Bỏ 4 cột giá" if g["bo_gia"] else "Có cột giá")}
+        {o_("Người tạo", g["nguoi"])}{o_("Tạo lúc", (g["tao_luc"] or "").replace("T", " ")[:16])}</tbody></table></div>
+      <h2>{g["so_ma"]} mã đã gửi</h2>
+      {'<p class="thong-bao loi">Có mã đã bị xóa khỏi danh mục TSKT. Các mã đã gửi: ' + e(g["cac_ma"]) + '</p>' if mat else ""}
+      <div class="the cuon"><table><thead><tr><th>Ký mã hiệu</th><th>Tên thương mại</th><th>Nhãn hiệu</th><th>Quy cách</th></tr></thead>
+        <tbody>{dong}</tbody></table></div>
+      <p class="mo">File Excel tải lại lấy theo thông số hiện tại trong app.</p>
+      {nut_xoa(c, f"/thong-so/gui/{g['id']}/xoa", "Xóa lần gửi này khỏi lịch sử?", "Xóa khỏi lịch sử")}
+      <p><a href="/thong-so/lich-su">← Lịch sử gửi TSKT</a></p>""", "tsl")
+
+
+def ts_gui_tai(c, gid):
+    g = lay_gui(c, gid)
+    ds = ts_cua_gui(c, g)
+    if not ds:
+        raise Loi(400, "Các mã của lần gửi này không còn trong danh mục TSKT.")
+    _, dl = xlsx_tu_dong(ds, bool(g["bo_gia"]))
+    ten = ten_tep_an_toan(f"TSKT_{g['khach'] or g['don_vi_sd']}_{g['ngay_gui']}")[:90] + ".xlsx"
+    return Tep(ten, dl, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+def ts_gui_xoa(c, gid):
+    lay_gui(c, gid)
+    c.db.execute("DELETE FROM gui_ts WHERE id = ?", (int(gid),))
+    c.db.commit()
+    return Chuyen("/thong-so/lich-su", "Đã xóa khỏi lịch sử.")
+
+
+def ts_lich_su(c):
+    q = c.q
+    dk, ts = "", []
+    if not c.ql:
+        dk += " AND g.nguoi_id = ?"; ts.append(c.user["id"])
+    elif q.get("nguoi", "").isdigit():
+        dk += " AND g.nguoi_id = ?"; ts.append(int(q["nguoi"]))
+    for k, toan in (("tu", ">="), ("den", "<=")):
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", q.get(k, "")):
+            dk += f" AND g.ngay_gui {toan} ?"; ts.append(q[k])
+    ds = c.db.execute("SELECT g.*, u.ho_ten AS nguoi FROM gui_ts g LEFT JOIN nguoi_dung u ON u.id = g.nguoi_id "
+                      f"WHERE 1=1{dk} ORDER BY g.ngay_gui DESC, g.id DESC LIMIT 3000", ts).fetchall()
+    tu_khoa = gap(q.get("q", ""))
+    if tu_khoa:                                             # tìm không phân biệt dấu: "bach mai" ra "Bạch Mai"
+        ds = [g for g in ds if all(t in gap(" ".join([g["khach"], g["don_vi_sd"], g["cac_ma"], g["muc_dich"]])) for t in tu_khoa.split())]
+    ds = ds[:500]
+    dong = "".join(
+        f'<tr><td>{e(ngay(g["ngay_gui"]) or g["ngay_gui"])}</td><td><a href="/thong-so/gui/{g["id"]}">{e(g["khach"] or "—")}</a></td>'
+        f'<td>{e(g["don_vi_sd"])}</td><td>{e(g["cac_ma"][:120])}{"…" if len(g["cac_ma"] or "") > 120 else ""} <span class="dem">{g["so_ma"]}</span></td>'
+        f'<td>{e(g["hinh_thuc"])}</td>' + (f'<td>{e(g["nguoi"])}</td>' if c.ql else "")
+        + f'<td class="thao-tac"><a href="/thong-so/gui/{g["id"]}/tai">Tải Excel</a></td></tr>' for g in ds)
+    nguoi = ""
+    if c.ql:
+        nguoi = "<label>Người tạo " + chon("nguoi", [(u["id"], u["ho_ten"]) for u in c.db.execute(
+            "SELECT DISTINCT u.id, u.ho_ten FROM gui_ts g JOIN nguoi_dung u ON u.id = g.nguoi_id ORDER BY u.ho_ten").fetchall()],
+            q.get("nguoi", ""), "Tất cả") + "</label>"
+    bang = (f'<div class="the cuon"><table><thead><tr><th>Ngày gửi</th><th>Khách hàng</th><th>Đơn vị sử dụng</th><th>Các mã</th><th>Hình thức</th>'
+            + ("<th>Người tạo</th>" if c.ql else "") + f'<th></th></tr></thead><tbody>{dong}</tbody></table></div>') if ds else \
+        '<div class="the trong">Chưa có lần gửi nào. Vào <a href="/thong-so">Thông số kỹ thuật</a>, tích các mã rồi bấm <b>Tiếp tục: gửi TSKT cho khách</b>.</div>'
+    return trang(c, "Lịch sử gửi TSKT", f"""
+      <div class="dau-trang"><h1>Lịch sử gửi TSKT <span class="dem">{len(ds)}</span></h1><a class="nut phu" href="/thong-so">Chọn mã để gửi</a></div>
+      <p class="mo">{"Mọi lần gửi thông số kỹ thuật của các nhân viên." if c.ql else "Các lần bạn đã gửi thông số kỹ thuật."}
+        Tìm theo khách, đơn vị sử dụng, mã hàng hoặc gói thầu.</p>
+      <form class="bo-loc"><input type="search" name="q" value="{e(q.get("q", ""))}" placeholder="Khách, đơn vị sử dụng, mã, gói thầu…">
+        <label>Từ ngày <input type="date" name="tu" value="{e(q.get("tu", ""))}"></label>
+        <label>Đến ngày <input type="date" name="den" value="{e(q.get("den", ""))}"></label>{nguoi}
+        <button class="nut phu">Tìm</button> <a href="/thong-so/lich-su">Bỏ lọc</a></form>
+      {bang}""", "tsl")
 
 
 def xlsx_tu_dong(ds, bo_gia):
@@ -5940,6 +6097,11 @@ TUYEN = [
     ("GET|POST", r"/thong-so/moi", ts_moi, "ql"),
     ("GET|POST", r"/thong-so/nhap", nhap_ts, "ql"),
     ("POST", r"/thong-so/tai", ts_tai, "nd"),
+    ("POST", r"/thong-so/gui", ts_gui, "nd"),
+    ("GET", r"/thong-so/lich-su", ts_lich_su, "nd"),
+    ("GET", r"/thong-so/gui/(\d+)", ts_gui_xem, "nd"),
+    ("GET", r"/thong-so/gui/(\d+)/tai", ts_gui_tai, "nd"),
+    ("POST", r"/thong-so/gui/(\d+)/xoa", ts_gui_xoa, "nd"),
     ("GET|POST", r"/thong-so/(\d+)", ts_xem, "nd"),
     ("POST", r"/thong-so/(\d+)/xoa", ts_xoa, "ql"),
     ("GET", r"/tai-lieu", ds_tai_lieu, "nd"),

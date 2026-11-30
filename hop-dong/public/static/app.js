@@ -143,3 +143,9 @@ document.querySelectorAll("[data-chon-het]").forEach((o) => {
     o.closest("table").querySelectorAll("tbody input[type=checkbox]").forEach((x) => { x.checked = o.checked; });
   });
 });
+
+// trang vừa lưu lần gửi TSKT: tự bấm tải Excel một lần
+(function () {
+  var a = document.querySelector("[data-tai-ngay]");
+  if (a) { a.removeAttribute("data-tai-ngay"); window.location.href = a.getAttribute("href"); }
+})();
