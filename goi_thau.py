@@ -161,6 +161,11 @@ def group_of(name, kw, uom=None):
     for ten, tus in kw["_nhom"]:
         if any((" " + t + " ") in n if len(t) <= 4 else t in n for t in tus):
             return split_resp(n) if ten == RESP else split_dengue(n) if ten == "Dengue NS1" else split_drug(n) if ten == DRUG4 else ten
+    # lượt 2: từ khóa ngắn dính dấu "/" "(" "-" (vd "MOP/COD/HER/THC/AMP", "HIV/AIDS") — chỉ dùng khi lượt 1 không khớp
+    nw = " " + re.sub(r"[^\w]+", " ", n) + " "
+    for ten, tus in kw["_nhom"]:
+        if any(len(t) <= 4 and (" " + t + " ") in nw for t in tus):
+            return split_resp(n) if ten == RESP else split_dengue(n) if ten == "Dengue NS1" else split_drug(n) if ten == DRUG4 else ten
     return None
 
 
