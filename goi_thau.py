@@ -705,17 +705,22 @@ def refresh():
         if any(p.get(k) != v for k, v in new.items()):
             changed += 1
             p.update(new)
+    res["goi"] = keep
+    if not failed:
+        res["cap_nhat"] = (datetime.utcnow() + timedelta(hours=7)).strftime("%Y-%m-%d %H:%M")
+    save = lambda: json.dump(res, open(OUT_PATH, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    # lưu hạn / tên / giá / gói hủy TRƯỚC khi đọc PDF Chương V: thư viện PDF có lúc làm sập cả tiến trình
+    # (exit 139 trên GitHub Actions) -> trước đây mất luôn phần hạn gia hạn đã lấy được
+    save()
+    for p in keep:
         try:
             n = fill_specs(p)
             if n:
                 changed += 1
+                save()
                 print(p["ma"], f"điền thông số Chương V cho {n} mặt hàng", file=sys.stderr)
         except Exception as e:
             print(p["ma"], "lỗi đọc Chương V:", e, file=sys.stderr)
-    res["goi"] = keep
-    if not failed:
-        res["cap_nhat"] = (datetime.utcnow() + timedelta(hours=7)).strftime("%Y-%m-%d %H:%M")
-    json.dump(res, open(OUT_PATH, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"Làm mới {len(res.get('goi', []))} gói, {changed} gói có thay đổi, {failed} gói lỗi -> {OUT_PATH}", file=sys.stderr)
     if failed:
         raise RuntimeError(f"{failed} gói chưa làm mới được; đã giữ dữ liệu cũ và thời điểm cập nhật trước đó")
