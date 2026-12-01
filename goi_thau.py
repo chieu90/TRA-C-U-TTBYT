@@ -399,8 +399,22 @@ def fill_specs(p):
     nid = (re.search(r"notifyId=([0-9a-f-]{36})", p.get("link") or "") or [None, None])[1]
     if not nid:
         return 0
-    files = parse(forms(nid))[2]
-    rows = merge_rows([r for fid, fname in files for r in file_rows(fid, fname)])
+    # đọc file Chương V ở tiến trình con: thư viện PDF đôi khi làm sập cả tiến trình (exit 139)
+    # -> chỉ bỏ gói đó (đánh dấu đã đọc để lần sau không thử lại), các gói khác vẫn được điền
+    out = os.path.join(CACHE, "c5rows_" + nid + ".json")
+    os.makedirs(CACHE, exist_ok=True)
+    try:
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), "c5rows", nid, out],
+                           stdout=subprocess.DEVNULL, timeout=300)
+    except subprocess.TimeoutExpired:
+        r = None
+    if r is None or r.returncode != 0:
+        p["c5_da_doc"] = True
+        print(p.get("ma"), "bỏ qua Chương V:", "quá giờ" if r is None else f"tiến trình đọc file lỗi (mã {r.returncode})",
+              file=sys.stderr)
+        return 0
+    rows = json.load(open(out, encoding="utf-8"))
+    os.remove(out)
     n = 0
     for h in hh:
         spec = clean(spec_from_rows(h["ten"], h.get("sl"), rows)) if rows else ""
@@ -731,5 +745,9 @@ if __name__ == "__main__":
         build(sys.argv[2])
     elif len(sys.argv) == 2 and sys.argv[1] == "refresh":
         refresh()
+    elif len(sys.argv) == 4 and sys.argv[1] == "c5rows":  # dùng nội bộ cho fill_specs: ghi các dòng bảng Chương V ra file
+        files = parse(forms(sys.argv[2]))[2]
+        json.dump(merge_rows([r for fid, fname in files for r in file_rows(fid, fname)]),
+                  open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)
     else:
         print(__doc__)
