@@ -201,18 +201,29 @@ DRUG_RE = {
     "COD": re.compile(r"\bcod\b|codein"),
     "HER": re.compile(r"\bher\b|heroin|\b6 ?mam\b"),
 }
+# test 1 chân (đơn chất) — tách nhóm riêng theo yêu cầu 02/12/2026; chất khác (BZO, COC, MTD...) vẫn vào "Ma túy khác"
+DRUG_ONE = {"MOP": "Ma túy 1 chân MOP (Morphin)", "MET": "Ma túy 1 chân MET", "AMP": "Ma túy 1 chân AMP",
+            "THC": "Ma túy 1 chân THC (cần sa)", "KET": "Ma túy 1 chân KET (Ketamin)", "MDMA": "Ma túy 1 chân MDMA",
+            "COD": "Ma túy 1 chân COD (Codein)", "HER": "Ma túy 1 chân HER (Heroin)"}
+DRUG_ONE_RE = {"KET": re.compile(r"\bket\b|ketamin"), "MDMA": re.compile(r"mdma|thuốc lắc|ecstasy")}
 DRUG_OTHER_RE = re.compile(r"mdma|\bket\b|ketamin|\bbzo\b|benzodiaz|\bcoc\b|cocain|\bbar\b|barbitur|\bmtd\b|methadon|\bbup\b|buprenorph|\bk2\b|\bfyl\b|fentanyl|\btra\b|tramadol|\bpcp\b|\bmdpv\b|\boxy\b|\bedd?p\b")
 
 
 # nhóm "khác" do tên ghi chung chung: xem thêm nhãn hiệu / ký mã / mô tả để xác định rõ hơn
 KHAC = {"Dengue khác", DRUG_KHAC}
-DRUGS = {DRUG4, DRUG5, DRUG_KHAC}
+DRUGS = {DRUG4, DRUG5, DRUG_KHAC, *DRUG_ONE.values()}
 
 
 def split_drug(n):
     """Ma túy combo: 4in1 AMP/MOP/MET/THC | 5in1 AMP/MOP/THC/COD/HER | còn lại (đơn chất, combo chân khác).
     Tên chỉ ghi "4 chân / 4 in 1" hoặc "5 chân / 5 in 1" mà không liệt kê đủ chất thì xếp theo số chân."""
     co = {k for k, rx in DRUG_RE.items() if rx.search(n)}
+    m = re.search(r"\b0?([2-9]|1[0-9])\s*(?:chân|trong 1|in 1|in1|loại|chất|thông số|chỉ số|drug|panel)", n)
+    # đúng một chất và không ghi "n chân / n in 1" (n >= 2) -> test 1 chân
+    mot = co | {k for k, rx in DRUG_ONE_RE.items() if rx.search(n)}
+    khac = DRUG_OTHER_RE.sub(" ", DRUG_ONE_RE["KET"].sub(" ", DRUG_ONE_RE["MDMA"].sub(" ", n))) != DRUG_ONE_RE["KET"].sub(" ", DRUG_ONE_RE["MDMA"].sub(" ", n))
+    if len(mot) == 1 and not m and not khac:
+        return DRUG_ONE[mot.pop()]
     if DRUG_OTHER_RE.search(n):
         return DRUG_KHAC
     if co == {"AMP", "MOP", "MET", "THC"}:
@@ -220,7 +231,6 @@ def split_drug(n):
     # 5 chân có Codein + Heroin: một số hồ sơ ghi MET thay cho AMP
     if {"MOP", "THC", "COD", "HER"} <= co and co & {"AMP", "MET"}:
         return DRUG5
-    m = re.search(r"\b0?([2-9])\s*(?:chân|trong 1|in 1|in1|loại|chất|thông số|chỉ số|drug)", n)
     if m and m.group(1) == "4" and co <= {"AMP", "MOP", "MET", "THC"}:
         return DRUG4
     if m and m.group(1) == "5" and co <= {"AMP", "MOP", "MET", "THC", "COD", "HER"}:
