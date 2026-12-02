@@ -28,6 +28,12 @@ URL = g.HOST + "/o/egp-portal-smart-price/services/smart/search_price"
 OUT_PATH = os.path.join(g.HERE, "data", "bao_gia.json")
 RQ_URL = g.HOST + "/o/egp-portal-contractor-selection-v2/services/get-request-quote"
 IDS_PATH = os.path.join(g.HERE, "index", "ycbg_ids.json")
+# Tìm YCBG mới qua dịch vụ tìm kiếm tham chiếu (bên thứ ba, giống goi_thau_moi.py; không đụng reCAPTCHA của muasamcong).
+# Dịch vụ có thể đổi/ngừng: lỗi thì bỏ qua, vẫn làm mới YCBG đã biết như cũ.
+SEARCH_URL = os.environ.get("TENDER_SEARCH_URL", "https://tender-insight-pro.vercel.app/api/msc/search")
+TIM_KW = ("test", "que thử", "khay thử", "xét nghiệm", "sinh phẩm", "hóa chất", "hoá chất", "chẩn đoán", "ma túy", "vật tư y tế")
+# YCBG đã xem mà không có mặt hàng quan tâm (id -> hạn) để lần sau khỏi lấy chi tiết lại; chỉ là mã công khai
+BO_PATH = os.path.join(g.HERE, "data", "ycbg_bo.json")
 RQ_TYPES = {"VATTU_ALL": "Hóa chất, vật tư XN, TBYT", "HHDVK": "Hàng hóa, dịch vụ khác", "THUOC": "Thuốc"}
 # (từ khóa, kiểu khớp) gõ vào ô tìm kiếm; trùng nhau thì gộp theo (mã YCBG, dòng hàng)
 TINH_FIX = {"Đăklăk": "Đắk Lắk", "Đắklắk": "Đắk Lắk", "Đaklak": "Đắk Lắk", "Hồ Chí Minh": "TP Hồ Chí Minh", "HCM": "TP Hồ Chí Minh"}
@@ -61,6 +67,34 @@ def fetch():
     return best
 
 
+def tim_ycbg_moi(days=21):
+    """{id: hạn} các YCBG còn hạn tìm được theo tên (mỗi từ khóa tối đa 20 trang x 50)."""
+    import urllib.request
+    now = now_vn()
+    since = (now - timedelta(days=days)).strftime("%Y-%m-%d")
+    found = {}
+    for kw in TIM_KW:
+        for page in range(20):
+            body = {"keyWord": kw, "category": "ycbg", "searchTarget": "bidName", "pageSize": 50,
+                    "pageNumber": page, "advanced": {"publicDateFrom": since}}
+            req = urllib.request.Request(SEARCH_URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=45) as r:
+                d = json.load(r)
+            pg = (d.get("data") or {}).get("page") or {}
+            rows = pg.get("content")
+            if d.get("success") is not True or not isinstance(rows, list):
+                raise RuntimeError("dịch vụ tìm kiếm trả dữ liệu lạ")
+            for x in rows:
+                rid, han = x.get("id"), str(x.get("bidCloseDate") or "")[:16].replace("T", " ")
+                if (isinstance(rid, str) and re.fullmatch(r"[0-9a-f-]{36}", rid) and x.get("status") != g.HUY
+                        and han >= now.strftime("%Y-%m-%d")):
+                    found[rid] = han
+            if not rows or page + 1 >= int(pg.get("totalPages") or 1):
+                break
+    print(f"Tìm YCBG mới: {len(found)} YCBG còn hạn theo tên", file=sys.stderr)
+    return found
+
+
 def qty(v):
     try:
         f = float(str(v).replace(",", "."))
@@ -73,11 +107,12 @@ def ycbg_detail(rq_id):
     return json.loads(g.http(RQ_URL, {"id": rq_id}))["bidoRequestQuote"]
 
 
-def build_open(kw, old_open):
+def build_open(kw, old_open, moi=(), bo=None):
     """YCBG (đang hoặc đã nhận báo giá) có mặt hàng thuộc sản phẩm quan tâm, từ danh sách id đã quét."""
     # id từ lần quét bằng trình duyệt (nếu có trên máy) + các YCBG đã có trong dữ liệu cũ
     # -> chạy tự động trên máy chủ (GitHub Actions, không có thư mục index/) vẫn làm mới được YCBG đã biết
-    ids = (json.load(open(IDS_PATH)) if os.path.exists(IDS_PATH) else []) + list(old_open)
+    bo = {} if bo is None else bo
+    ids = (json.load(open(IDS_PATH)) if os.path.exists(IDS_PATH) else []) + list(old_open) + [i for i in moi if i not in bo]
     now = now_vn()
     out, huy = {}, set()
     for rq_id in dict.fromkeys(ids):
@@ -98,8 +133,10 @@ def build_open(kw, old_open):
             if prev:
                 out[rq_id] = prev
             continue
+        han = (d.get("receptionDateTo") or "")[:16].replace("T", " ")
         if d.get("status") == g.HUY:  # YCBG đã hủy
             huy.add(rq_id)
+            bo[rq_id] = han
             continue
         try:
             locs = json.loads(d.get("location") or "[]")
@@ -121,6 +158,8 @@ def build_open(kw, old_open):
                 items.append({"nhom": nhom, "ten": name, "mo_ta": desc, "dvt": g.clean(t.get("unit")),
                               "sl": qty(t.get("qty")), "noi_giao": g.clean(t.get("location"))})
         if not items:
+            if not prev:
+                bo[rq_id] = han  # không có mặt hàng quan tâm: lần sau bỏ qua
             continue
         tinh = next((l.get("provName") for l in locs if l.get("provName")), "")
         out[rq_id] = {
@@ -157,7 +196,16 @@ def build():
             r["items"] = [dict(it, nhom=regroup(it)) for it in r.get("items", []) if regroup(it)]
             if not r["items"]:
                 del old_open[k]
-    ycbg, huy = build_open(kw, old_open)
+    try:
+        moi = tim_ycbg_moi()
+    except Exception as e:
+        moi = {}
+        print("Lỗi tìm YCBG mới (vẫn làm mới YCBG đã biết):", e, file=sys.stderr)
+    bo = json.load(open(BO_PATH, encoding="utf-8")) if os.path.exists(BO_PATH) else {}
+    ycbg, huy = build_open(kw, old_open, moi, bo)
+    hom_qua = (now_vn() - timedelta(days=1)).strftime("%Y-%m-%d")
+    bo = {k: v for k, v in sorted(bo.items()) if (v or "9") >= hom_qua}  # chỉ giữ YCBG còn hạn
+    json.dump(bo, open(BO_PATH, "w", encoding="utf-8"), separators=(",", ":"))
     old = {k: v for k, v in old.items() if k.split("|")[0] not in huy}
     new = {}
     for (rq_id, row_key), quotes in fetch().items():

@@ -1,6 +1,6 @@
 # Tự cập nhật mỗi giờ, không cần máy cá nhân hay Claude. Chỉ dùng API công khai của muasamcong (không qua reCAPTCHA):
 # - Gói thầu đã biết: làm mới tên, giá, hạn và trạng thái hủy qua API (goi_thau.py refresh)
-# - Báo giá: tab "Giá đã báo" + làm mới các YCBG đã biết (bao_gia.py)
+# - Báo giá: tab "Giá đã báo" + làm mới các YCBG đã biết + tìm YCBG mới qua nguồn tìm kiếm tham chiếu (bao_gia.py)
 # - Kết quả trúng thầu: KQ Test, KQ Đường Huyết, Cơ sở y tế (co_so_y_te.py; trạng thái hủy lấy từ index/goi_thau_cache/meta_*.json)
 # Tìm gói thầu / YCBG MỚI vẫn chạy trên máy (trình duyệt) vì ô tìm kiếm có reCAPTCHA.
 name: Cập nhật dữ liệu tự động (mỗi giờ)
@@ -49,7 +49,7 @@ jobs:
         if: always()
         run: |
           # kèm file KQ năm cũ (co_so_y_te.py tự lưu khi sang năm mới)
-          FILES="data/goi_thau.json data/bao_gia.json data/co_so_y_te.json data/trung_thau.json data/duong_huyet.json $(ls data/trung_thau_20*.json data/duong_huyet_20*.json 2>/dev/null | tr '\n' ' ')"
+          FILES="data/goi_thau.json data/bao_gia.json data/ycbg_bo.json data/co_so_y_te.json data/trung_thau.json data/duong_huyet.json $(ls data/trung_thau_20*.json data/duong_huyet_20*.json 2>/dev/null | tr '\n' ' ')"
           CHANGED=$(python3 - $FILES <<'PY'
           import json, subprocess, sys
           for f in sys.argv[1:]:
