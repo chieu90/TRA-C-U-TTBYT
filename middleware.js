@@ -68,7 +68,8 @@ export default async function middleware(req) {
   // quyền từng tab nằm trong phiên (s.t, admin tick ở /quan-tri); admin luôn xem tất cả
   const allowed = s.r === "admin" ? ROLES.admin : (Array.isArray(s.t) ? s.t.filter(x => TABS[x]) : ROLES[s.r] || []);
   const home = allowed.length ? "/" + allowed[0] : "/dang-nhap?chua-co-tab=1";  // chưa được tick tab nào
-  if (path === "/") return Response.redirect(new URL("/trang-chu", url), 302);  // trang chủ dạng lưới ứng dụng
+  // vào web mở thẳng Tổng quan (yêu cầu 03/12/2026); không có quyền xem thì mở tab đầu tiên được xem
+  if (path === "/" || path === "/trang-chu") return Response.redirect(new URL(allowed.includes("trung-thau") ? "/tong-quan" : home, url), 302);
   if (path === "/quan-tri") return s.r === "admin" ? pass() : Response.redirect(new URL(home, url), 302);
   const tab = tabOf(path);
   if (tab && !allowed.includes(tab)) {
