@@ -7,7 +7,7 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/tong-quan",
+      "destination": "/trang-chu",
       "permanent": false
     }
   ],
