@@ -3043,6 +3043,8 @@ def ds_bao_gia(c):
         dk += " AND b.phu_trach_id = ?"
         ts.append(int(pt))
     ds = c.db.execute(SQL_BG + dk + " ORDER BY b.ngay DESC, b.id DESC", ts).fetchall()
+    if c.q.get("xuat") == "1":
+        return xuat_ds_bao_gia(c, ds)
     loc_pt = ""
     if c.ql:
         nd = c.db.execute("SELECT id, ho_ten FROM nguoi_dung ORDER BY ho_ten").fetchall()
@@ -3063,11 +3065,39 @@ def ds_bao_gia(c):
     else:
         bang = f'<div class="the trong">{"Không có báo giá nào khớp." if c.q else "Chưa có báo giá nào. Bấm Soạn báo giá để bắt đầu."}</div>'
     return trang(c, "Báo giá", f"""
-      <div class="dau-trang"><h1>Báo giá <span class="dem">{len(ds)}</span></h1><div class="hang-nut"><a class="nut" href="/bao-gia/nhanh">Soạn bằng chat</a><a class="nut phu" href="/bao-gia/moi">Soạn báo giá</a></div></div>
+      <div class="dau-trang"><h1>Báo giá <span class="dem">{len(ds)}</span></h1><div class="hang-nut"><a class="nut" href="/bao-gia/nhanh">Soạn bằng chat</a><a class="nut phu" href="/bao-gia/moi">Soạn báo giá</a><a class="nut phu" href="/bao-gia?{e(urllib.parse.urlencode({**{k: v for k, v in c.q.items() if k != "xuat"}, "xuat": "1"}))}">Xuất Excel</a></div></div>
       <form class="bo-loc"><input type="search" name="q" value="{e(tu)}" placeholder="Số báo giá, khách, mã hàng…">
         {chon("tt", TT_BG, tt, "Mọi tình trạng")}{loc_pt}
         <button class="nut phu">Lọc</button>{'<a href="/bao-gia">Bỏ lọc</a>' if c.q else ""}</form>
       {bang}""", "bg")
+
+
+def xuat_ds_bao_gia(c, ds):
+    """Danh sách báo giá đang lọc -> file Excel: mỗi mặt hàng một dòng, kèm thông tin chung của báo giá."""
+    tt = dict(TT_BG)
+    hang = {}
+    if ds:
+        ids = [b["id"] for b in ds]
+        for d in c.db.execute("SELECT * FROM bao_gia_dong WHERE bao_gia_id IN (" + ",".join("?" * len(ids)) + ") ORDER BY bao_gia_id, tt, id", ids).fetchall():
+            hang.setdefault(d["bao_gia_id"], []).append(d)
+    dong = []
+    for b in ds:
+        chung = [b["so_bg"], ngay(b["ngay"]), b["ten_kh"] or "", ngay(b["hieu_luc_den"]) if b["hieu_luc_den"] else "",
+                 b["phu_trach"] or "", tt.get(b["trang_thai"], b["trang_thai"] or ""),
+                 ("Đã duyệt" + (f" ({b['nguoi_duyet']})" if b["nguoi_duyet"] else "")) if b["duyet_luc"] else ""]
+        ds_hang = hang.get(b["id"]) or [None]
+        for d in ds_hang:
+            if d is None:
+                dong.append(chung + ["", "", "", "", "", 0, 0, 0])
+                continue
+            sl_, dg = d["so_luong"] or 0, d["don_gia"] or 0
+            dong.append(chung + [d["ma"] or "", d["ten_tm"] or d["ten"] or "", d["nhan_hieu"] or "", d["nuoc_sx"] or "",
+                                 d["quy_cach"] or "", sl_, dg, sl_ * dg])
+    tieu_de = ["Số báo giá", "Ngày", "Khách hàng", "Hiệu lực đến", "Phụ trách", "Tình trạng", "Duyệt",
+               "Mã hàng", "Tên hàng", "Hãng", "Nước SX", "Quy cách", "Số lượng", "Đơn giá (đ)", "Thành tiền (đ)"]
+    rong = [12, 11, 40, 12, 16, 14, 18, 14, 40, 16, 12, 24, 10, 14, 16]
+    dl = xlsx_ts.tao("Báo giá", tieu_de, rong, dong, cot_so=(12, 13, 14))
+    return Tep(f"bao-gia-{date.today().isoformat()}.xlsx", dl, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 def o_dau_bg(c, b=None):
