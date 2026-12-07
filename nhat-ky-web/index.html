@@ -128,6 +128,7 @@ form.card{padding:12px 18px 10px}
 <style>
 .login{max-width:380px;margin:-64px auto 40px;padding:24px}
 .login .f{margin-bottom:14px}.login button{width:100%}
+.mc .loai{color:#1a56db;font-weight:600}
 .grid .miss{border-color:#c40d52;box-shadow:0 0 0 3px #c40d5222}
 .err{color:#c40d52;font-size:14px;min-height:20px;margin:6px 0 0}
 .who b{color:#fff;font-weight:600}.who button{min-height:36px;background:transparent;color:#fff;border-color:#2b4382;font-size:14px}
@@ -346,7 +347,7 @@ function render(){
   const v=filt().slice().sort((a,b)=>String(b.ngay).localeCompare(String(a.ngay))||b.stt-a.stt);
   const canEdit=r=>user.ql||r.maNv===user.ma;
   const selOpts=(arr,v)=>'<option value="">-</option>'+arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
-  $('tb').innerHTML=v.map(r=>`<tr><td class="n">${r.stt}</td><td class="n">${vn(r.ngay)}</td><td class="kh">${esc(r.kh)}</td><td>${esc(r.lh)}${r.cv?`<br><span style="color:var(--mute)">${esc(r.cv)}</span>`:''}</td><td class="n">${esc(r.ht)}</td><td>${esc(r.nhom)}</td><td class="mc">${r.loai?esc(r.loai)+' · ':''}${esc(r.ma)}</td><td class="n">${vn(r.han)}</td><td class="nd">${esc(r.nd)}</td>${sua===r.stt?`<td><select class="sel" data-stt="${r.stt}" data-k="tt" aria-label="Trạng thái">${selOpts(dm.tt,r.tt)}</select></td><td><select class="sel" data-stt="${r.stt}" data-k="kq" aria-label="Kết quả">${selOpts(dm.kq,r.kq)}</select></td>`:`<td>${r.tt?`<span class="tag ${TTC[r.tt]||''}">${esc(r.tt)}</span>`:''}</td><td>${r.kq?`<span class="tag ${KQC[r.kq]||''}">${esc(r.kq)}</span>`:''}</td>`}<td>${esc(r.gc)}</td><td>${esc(r.nv)}</td><td class="act n">${sua===r.stt?`<button type="button" class="ok" data-s="${r.stt}">Lưu</button> <button type="button" data-h="1">Huỷ</button>`:(canEdit(r)?`<button type="button" data-e="${r.stt}" title="Sửa trạng thái và kết quả">Sửa</button>`:'')+(user.ql?` <button type="button" data-d="${r.stt}">Xoá</button>`:'')}</td></tr>`).join('');
+  $('tb').innerHTML=v.map(r=>`<tr><td class="n">${r.stt}</td><td class="n">${vn(r.ngay)}</td><td class="kh">${esc(r.kh)}</td><td>${esc(r.lh)}${r.cv?`<br><span style="color:var(--mute)">${esc(r.cv)}</span>`:''}</td><td class="n">${esc(r.ht)}</td><td>${esc(r.nhom)}</td><td class="mc">${r.loai?`<span class="loai">${esc(r.loai)}</span> - `:''}${esc(r.ma)}</td><td class="n">${vn(r.han)}</td><td class="nd">${esc(r.nd)}</td>${sua===r.stt?`<td><select class="sel" data-stt="${r.stt}" data-k="tt" aria-label="Trạng thái">${selOpts(dm.tt,r.tt)}</select></td><td><select class="sel" data-stt="${r.stt}" data-k="kq" aria-label="Kết quả">${selOpts(dm.kq,r.kq)}</select></td>`:`<td>${r.tt?`<span class="tag ${TTC[r.tt]||''}">${esc(r.tt)}</span>`:''}</td><td>${r.kq?`<span class="tag ${KQC[r.kq]||''}">${esc(r.kq)}</span>`:''}</td>`}<td>${esc(r.gc)}</td><td>${esc(r.nv)}</td><td class="act n">${sua===r.stt?`<button type="button" class="ok" data-s="${r.stt}">Lưu</button> <button type="button" data-h="1">Huỷ</button>`:(canEdit(r)?`<button type="button" data-e="${r.stt}" title="Sửa trạng thái và kết quả">Sửa</button>`:'')+(user.ql?` <button type="button" data-d="${r.stt}">Xoá</button>`:'')}</td></tr>`).join('');
   $('empty').hidden=v.length>0;
   $('mal').innerHTML=[...new Set(rows.map(r=>r.ma).filter(Boolean))].map(m=>`<option value="${esc(m)}">`).join('');
   const c=t=>v.filter(r=>r.tt===t).length;
