@@ -127,6 +127,10 @@ form.card{padding:12px 18px 10px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <style>
 .login{max-width:380px;margin:-64px auto 40px;padding:24px}
+/* thanh đầu trang gọn */
+header.band{padding:12px 16px 46px}header .top{align-items:center;gap:6px 20px}header h1{font-size:22px;line-height:1.2}
+header .sub{margin:2px 0 0;font-size:13px;max-width:none}main{margin-top:-34px}.login{margin-top:-34px}
+header .who{font-size:13.5px}header .who button{min-height:30px;height:30px;padding:0 12px;font-size:13.5px}
 .login .f{margin-bottom:14px}.login button{width:100%}
 .mc .loai{color:#1a56db;font-weight:600}
 .grid .miss{border-color:#c40d52;box-shadow:0 0 0 3px #c40d5222}
@@ -157,7 +161,7 @@ button:disabled{opacity:.6;cursor:wait}
   <div class="top">
     <div>
       <h1>Nhật ký công việc</h1>
-      <p class="sub">Mỗi lần làm việc với khách, ghi một dòng. STT, ngày và mã công việc tự điền theo quy định. Dữ liệu lưu thẳng vào Google Sheet của công ty.</p>
+      <p class="sub">Mỗi lần làm việc với khách, ghi một dòng. Dữ liệu lưu thẳng vào Google Sheet của công ty.</p>
     </div>
     <div class="who" id="who" hidden><span>Xin chào <b id="uten"></b><span id="uql"></span></span><button type="button" id="logout">Đăng xuất</button></div>
   </div>
