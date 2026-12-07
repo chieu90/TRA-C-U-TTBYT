@@ -128,6 +128,7 @@ form.card{padding:12px 18px 10px}
 <style>
 .login{max-width:380px;margin:-64px auto 40px;padding:24px}
 .login .f{margin-bottom:14px}.login button{width:100%}
+.grid .miss{border-color:#c40d52;box-shadow:0 0 0 3px #c40d5222}
 .err{color:#c40d52;font-size:14px;min-height:20px;margin:6px 0 0}
 .who b{color:#fff;font-weight:600}.who button{min-height:36px;background:transparent;color:#fff;border-color:#2b4382;font-size:14px}
 .tag-ql{background:#e0115f;color:#fff;border-radius:99px;padding:1px 8px;font-size:12px;margin-left:6px}
@@ -171,7 +172,7 @@ button:disabled{opacity:.6;cursor:wait}
 </form>
 
 <main id="app" hidden>
-<form class="card" id="fm" autocomplete="off">
+<form class="card" id="fm" autocomplete="off" novalidate>
   <div class="fh"><h2 id="ftitle">Ghi nhật ký mới</h2><span class="hint" id="sttline"></span></div>
   <div class="grid">
     <div class="f c2"><label for="ngay">Ngày tháng <small>tự động</small></label><input id="ngay" type="date" required></div>
@@ -298,8 +299,13 @@ const F=['kh','lh','cv','ht','nhom','loai','ma','han','nd','tt','kq','gc'];
 function clear(){editId=null;maTuDong=true;F.forEach(k=>$(k).value='');setLoai('');$('ngay').value=today();
   $('ftitle').textContent='Ghi nhật ký mới';$('save').textContent='Lưu nhật ký';$('sttline').textContent='STT tự cấp khi lưu';goiY()}
 $('lamlai').onclick=clear;
+// bắt buộc: mọi ô trừ Người liên hệ và Chức vụ
+const BAT_BUOC=[['ngay','Ngày tháng'],['kh','Khách hàng'],['ht','Hình thức LV'],['nhom','Nhóm công việc'],['loai','Mã công việc'],['ma','Tự đặt theo quy định'],['han','Thời hạn'],['nd','Nội dung trao đổi'],['tt','Trạng thái'],['kq','Kết quả'],['gc','Ghi chú hoặc kiến nghị']];
+BAT_BUOC.forEach(([id])=>{const h=()=>$(id).classList.remove('miss');$(id).addEventListener('input',h);$(id).addEventListener('change',h)});
 $('fm').onsubmit=async e=>{e.preventDefault();
-  if(!$('kh').value.trim()){$('kh').focus();return}
+  const thieu=BAT_BUOC.filter(([id])=>!$(id).value.trim());
+  BAT_BUOC.forEach(([id])=>$(id).classList.toggle('miss',thieu.some(t=>t[0]===id)));
+  if(thieu.length){toast('Chưa nhập: '+thieu.map(t=>t[1]).join(', '));const f=$(thieu[0][0]);if(f.disabled)$('nhom').focus();else f.focus();return}
   const d={stt:editId||0,ngay:$('ngay').value};F.forEach(k=>d[k]=$(k).value.trim());
   $('save').disabled=true;$('save').textContent='Đang lưu…';
   try{const r=await api('luu',token,d);const i=rows.findIndex(x=>x.stt===r.stt);if(i>=0)rows[i]=r;else rows.push(r);
