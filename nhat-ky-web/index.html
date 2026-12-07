@@ -68,7 +68,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;flex:1}
 .ac ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:9px;max-height:260px;overflow:auto;box-shadow:0 12px 30px -10px #0006}
 .ac li{padding:9px 10px;border-radius:6px;cursor:pointer;font-size:14px}
 .ac li.on,.ac li:hover{background:var(--chip)}
-.book{overflow:hidden}
+.book{overflow:visible}.book .scroll{border-radius:0 0 14px 14px}
 .bh{padding:18px 20px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 .tools{display:flex;flex-wrap:wrap;gap:8px}.tools input{width:200px}.tools #qma{width:150px}.tools select{width:auto}
 .stats{display:flex;gap:18px;flex-wrap:wrap;padding:12px 20px;font-size:14px;color:var(--mute)}
@@ -136,6 +136,12 @@ form.card{padding:12px 18px 10px}
 .loading{padding:30px 20px;text-align:center;color:var(--mute)}
 button:disabled{opacity:.6;cursor:wait}
 .tools #fnv{width:auto}
+.ms{position:relative}.ms>button{min-width:130px;justify-content:space-between;display:inline-flex;align-items:center;gap:8px;font-weight:500}.ms>button::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.6}
+.msp{position:absolute;z-index:6;top:44px;left:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -12px #0b1f4b66;padding:6px;min-width:190px;max-height:320px;overflow:auto}
+.msp label{display:flex;gap:10px;align-items:center;padding:7px 10px;margin:0;font-weight:500;font-size:14px;white-space:nowrap;cursor:pointer;border-radius:6px;height:auto}.msp label:hover{background:var(--chip)}
+.msp input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--band)}
+.msp .msa{display:flex;gap:6px;padding:4px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.msp .msa button{height:30px;min-height:30px;padding:0 10px;font-size:13px}
+.msp .mse{padding:8px 10px;color:var(--mute);font-size:13px}
 .sel{height:32px;min-height:32px;font-size:13.5px;padding:0 28px 0 8px;background-position:right 8px center;min-width:130px}
 .act .ok{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
@@ -195,7 +201,7 @@ button:disabled{opacity:.6;cursor:wait}
 
 <section class="card book">
   <div class="bh"><h2 id="btitle">Sổ nhật ký của tôi</h2>
-    <div class="tools"><select id="fnv" aria-label="Lọc nhân viên" hidden></select><input id="qma" type="search" class="mc" list="mal" placeholder="Tìm mã CV…" aria-label="Tìm mã công việc"><datalist id="mal"></datalist><input id="q" type="search" placeholder="Tìm khách, nội dung…" aria-label="Tìm"><select id="ftt" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option></select><button type="button" id="reload">Tải lại</button><button type="button" id="copy">Copy</button></div></div>
+    <div class="tools"><select id="fnv" aria-label="Lọc nhân viên" hidden></select><input id="qma" type="search" class="mc" list="mal" placeholder="Tìm mã CV…" aria-label="Tìm mã công việc"><datalist id="mal"></datalist><input id="q" type="search" placeholder="Tìm khách, nội dung…" aria-label="Tìm"><div class="ms"><button type="button" id="fthb" aria-haspopup="true" aria-expanded="false">Mọi tháng</button><div class="msp" id="fthp" hidden></div></div><select id="ftt" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option></select><button type="button" id="reload">Tải lại</button><button type="button" id="copy">Copy</button></div></div>
   <div class="stats" id="stats"></div>
   <div class="scroll"><table class="stack"><thead><tr><th>STT</th><th>Ngày</th><th>Khách hàng</th><th>Người liên hệ</th><th>Hình thức</th><th>Nhóm CV</th><th>Mã CV</th><th>Thời hạn</th><th>Nội dung</th><th>Trạng thái</th><th>Kết quả</th><th>Ghi chú / kiến nghị</th><th>Nhân viên</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
   <div class="empty" id="empty" hidden>Chưa có dòng nào.</div>
@@ -316,11 +322,23 @@ $('undo').onclick=async()=>{if(!last)return;const r=last;last=null;$('undo').hid
   try{await api('khoiPhuc',token,r);rows.push(r);render();toast('Đã khôi phục dòng '+r.stt)}catch(e){fail(e)}};
 
 // ---- sổ
+// lọc tháng: chọn được nhiều tháng; không chọn = mọi tháng
+const thSel=new Set();let thKey='';
+const thOf=r=>String(r.ngay||'').slice(0,7),thVn=k=>k.slice(5)+'/'+k.slice(0,4),thNay=()=>new Date().toISOString().slice(0,7);
+const thNhan=()=>{const a=[...thSel].sort().reverse();$('fthb').textContent=!a.length?'Mọi tháng':a.length<=2?a.map(thVn).join(', '):a.length+' tháng'};
+const thVe=()=>{const ks=[...new Set([thNay(),...rows.map(thOf).filter(Boolean)])].sort().reverse(),key=ks.join();if(key===thKey)return;thKey=key;
+  $('fthp').innerHTML='<div class="msa"><button type="button" data-a="nay">Tháng này</button><button type="button" data-a="bo">Bỏ chọn</button></div>'+ks.map(k=>`<label><input type="checkbox" value="${k}"${thSel.has(k)?' checked':''}>Tháng ${thVn(k)}</label>`).join('')};
+const thDong=()=>{$('fthp').hidden=true;$('fthb').setAttribute('aria-expanded','false')};
+$('fthb').onclick=e=>{e.stopPropagation();const mo=$('fthp').hidden;thVe();$('fthp').hidden=!mo;$('fthb').setAttribute('aria-expanded',String(mo))};
+$('fthp').onclick=e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;thSel.clear();if(a==='nay')thSel.add(thNay());$('fthp').querySelectorAll('input').forEach(i=>i.checked=thSel.has(i.value));thNhan();render()};
+$('fthp').onchange=e=>{const i=e.target;i.checked?thSel.add(i.value):thSel.delete(i.value);thNhan();render()};
+document.addEventListener('click',thDong);document.addEventListener('keydown',e=>{if(e.key==='Escape')thDong()});
 const filt=()=>{const q=noDia($('q').value),f=$('ftt').value,qm=noDia($('qma').value).trim(),nv=$('fnv').value;
-  return rows.filter(r=>(!f||r.tt===f)&&(!nv||r.maNv===nv)&&(!qm||noDia((r.loai||'')+' '+(r.ma||'')).includes(qm))&&(!q||noDia([r.kh,r.lh,r.ma,r.nd,r.gc,r.nhom,r.nv].join(' ')).includes(q)))};
+  return rows.filter(r=>(!thSel.size||thSel.has(thOf(r)))&&(!f||r.tt===f)&&(!nv||r.maNv===nv)&&(!qm||noDia((r.loai||'')+' '+(r.ma||'')).includes(qm))&&(!q||noDia([r.kh,r.lh,r.ma,r.nd,r.gc,r.nhom,r.nv].join(' ')).includes(q)))};
 function render(){
   if(user&&user.ql){const cur=$('fnv').value,nvs=[...new Map(rows.map(r=>[r.maNv,r.nv])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
     $('fnv').innerHTML='<option value="">Mọi nhân viên</option>'+nvs.map(([m,t])=>`<option value="${esc(m)}">${esc(t||m)}</option>`).join('');$('fnv').value=cur}
+  thVe();
   const v=filt().slice().sort((a,b)=>String(b.ngay).localeCompare(String(a.ngay))||b.stt-a.stt);
   const canEdit=r=>user.ql||r.maNv===user.ma;
   const selOpts=(arr,v)=>'<option value="">-</option>'+arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
