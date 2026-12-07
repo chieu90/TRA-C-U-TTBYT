@@ -42,8 +42,7 @@ jobs:
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
-      - name: Báo lỗi để lần sau thử lại
+      - name: Ghi chú phần chưa xử lý (không báo lỗi qua email)
         if: steps.discover.outcome == 'failure'
         run: |
-          echo "::error::Chưa xử lý hết nguồn tìm kiếm; dữ liệu đã lấy thành công được lưu, phần lỗi sẽ thử lại."
-          exit 1
+          echo "::warning::Chưa xử lý hết nguồn tìm kiếm; dữ liệu đã lấy thành công được lưu, phần còn lại lần sau thử lại."
