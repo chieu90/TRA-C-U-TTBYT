@@ -176,7 +176,7 @@ button:disabled{opacity:.6;cursor:wait}
 <form class="card" id="fm" autocomplete="off" novalidate>
   <div class="fh"><h2 id="ftitle">Ghi nhật ký mới</h2><span class="hint" id="sttline"></span></div>
   <div class="grid">
-    <div class="f c2"><label for="ngay">Ngày tháng <small>tự động</small></label><input id="ngay" type="date" required></div>
+    <div class="f c2"><label for="ngay">Ngày tháng <small>hôm nay / hôm qua</small></label><input id="ngay" type="date" required></div>
     <div class="f c6 ac"><label for="kh">Khách hàng <small>gõ để tìm</small></label>
       <input id="kh" required placeholder="VD: Trung Nguyên, NDK, BCN…" role="combobox" aria-autocomplete="list" aria-expanded="false">
       <ul id="khl" role="listbox" hidden></ul></div>
@@ -215,7 +215,10 @@ button:disabled{opacity:.6;cursor:wait}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>isoD(new Date()),homQua=()=>{const d=new Date();d.setDate(d.getDate()-1);return isoD(d)};
+// ngày viết nhật ký: chỉ hôm nay hoặc lùi 1 ngày
+const khoaNgay=()=>{$('ngay').min=homQua();$('ngay').max=today()};
 const vn=s=>s?s.split('-').reverse().join('/'):'';
 const noDia=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 const TTC={'Hoàn thành':'t-ht','Đang thực hiện':'t-dang','Chưa thực hiện':'t-chua'};
@@ -297,7 +300,7 @@ $('khl').onmousedown=e=>{const li=e.target.closest('li[data-i]');if(li){e.preven
 
 // ---- form
 const F=['kh','lh','cv','ht','nhom','loai','ma','han','nd','tt','kq','gc'];
-function clear(){editId=null;maTuDong=true;F.forEach(k=>$(k).value='');setLoai('');$('ngay').value=today();
+function clear(){editId=null;maTuDong=true;F.forEach(k=>$(k).value='');setLoai('');khoaNgay();$('ngay').value=today();
   $('ftitle').textContent='Ghi nhật ký mới';$('save').textContent='Lưu nhật ký';$('sttline').textContent='STT tự cấp khi lưu';goiY()}
 $('lamlai').onclick=clear;
 // bắt buộc: mọi ô trừ Người liên hệ, Chức vụ, Ghi chú
@@ -306,6 +309,7 @@ BAT_BUOC.forEach(([id])=>{const h=()=>$(id).classList.remove('miss');$(id).addEv
 $('fm').onsubmit=async e=>{e.preventDefault();
   const thieu=BAT_BUOC.filter(([id])=>!$(id).value.trim());
   BAT_BUOC.forEach(([id])=>$(id).classList.toggle('miss',thieu.some(t=>t[0]===id)));
+  khoaNgay();const ng=$('ngay').value;if(ng&&(ng<homQua()||ng>today())){$('ngay').classList.add('miss');$('ngay').value=today();toast('Ngày tháng chỉ được chọn hôm nay hoặc hôm qua');$('ngay').focus();return}
   if(thieu.length){toast('Chưa nhập: '+thieu.map(t=>t[1]).join(', '));const f=$(thieu[0][0]);if(f.disabled)$('nhom').focus();else f.focus();return}
   const d={stt:editId||0,ngay:$('ngay').value};F.forEach(k=>d[k]=$(k).value.trim());
   $('save').disabled=true;$('save').textContent='Đang lưu…';
@@ -329,7 +333,7 @@ $('undo').onclick=async()=>{if(!last)return;const r=last;last=null;$('undo').hid
 // ---- sổ
 // lọc tháng: chọn được nhiều tháng; không chọn = mọi tháng
 const thSel=new Set();let thKey='';
-const thOf=r=>String(r.ngay||'').slice(0,7),thVn=k=>k.slice(5)+'/'+k.slice(0,4),thNay=()=>new Date().toISOString().slice(0,7);
+const thOf=r=>String(r.ngay||'').slice(0,7),thVn=k=>k.slice(5)+'/'+k.slice(0,4),thNay=()=>today().slice(0,7);
 const thNhan=()=>{const a=[...thSel].sort().reverse();$('fthb').textContent=!a.length?'Mọi tháng':a.length<=2?a.map(thVn).join(', '):a.length+' tháng'};
 const thVe=()=>{const ks=[...new Set([thNay(),...rows.map(thOf).filter(Boolean)])].sort().reverse(),key=ks.join();if(key===thKey)return;thKey=key;
   $('fthp').innerHTML='<div class="msa"><button type="button" data-a="nay">Tháng này</button><button type="button" data-a="bo">Bỏ chọn</button></div>'+ks.map(k=>`<label><input type="checkbox" value="${k}"${thSel.has(k)?' checked':''}>Tháng ${thVn(k)}</label>`).join('')};
