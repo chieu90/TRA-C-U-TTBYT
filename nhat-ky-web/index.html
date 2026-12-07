@@ -159,8 +159,8 @@ button:disabled{opacity:.6;cursor:wait}
 
 <form class="card login" id="lg" autocomplete="on" hidden>
   <h2>Đăng nhập</h2>
-  <p class="hint">Dùng Mã NV và mã PIN quản lý cấp cho bạn.</p>
-  <div class="f"><label for="lma">Mã NV</label><input id="lma" autocomplete="username" autocapitalize="characters" required></div>
+  <p class="hint">Dùng email công việc và mã PIN quản lý cấp cho bạn.</p>
+  <div class="f"><label for="lma">Email</label><input id="lma" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="vd: kd05.adc@gmail.com" required></div>
   <div class="f"><label for="lpin">Mã PIN</label><input id="lpin" type="password" inputmode="numeric" autocomplete="current-password" required></div>
   <button class="pri" type="submit" id="lbtn">Vào sổ nhật ký</button>
   <p class="err" id="lerr" role="alert"></p>
@@ -232,7 +232,7 @@ const fail=e=>{if(msg(e)==='HET_PHIEN'){token=null;store.set('nk-token',null);sh
 // ---- đăng nhập
 $('lma').value=store.get('nk-ma')||'';
 $('lg').onsubmit=async e=>{e.preventDefault();$('lbtn').disabled=true;$('lerr').textContent='';
-  try{const r=await api('dangNhap',$('lma').value,$('lpin').value);token=r.token;store.set('nk-token',token);store.set('nk-ma',$('lma').value.trim().toUpperCase());$('lpin').value='';await load()}
+  try{const r=await api('dangNhap',$('lma').value,$('lpin').value);token=r.token;store.set('nk-token',token);store.set('nk-ma',$('lma').value.trim().toLowerCase());$('lpin').value='';await load()}
   catch(err){$('lerr').textContent=msg(err)}finally{$('lbtn').disabled=false}};
 $('logout').onclick=()=>{api('dangXuat',token).catch(()=>{});token=null;store.set('nk-token',null);show('login')};
 
