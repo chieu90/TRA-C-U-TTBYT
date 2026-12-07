@@ -31,12 +31,12 @@ h1{font-size:clamp(30px,4vw,44px)}
 main{margin:-64px 0 24px;padding:0 16px;display:grid;gap:20px}
 .fh{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}.fh .hint{margin:0}
 .grid{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:12px 14px;align-items:end}
-.grid .f{margin:0}.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c7{grid-column:span 7}
+.grid .f{margin:0}.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}
 .st{background-color:light-dark(#eef4ff,#101d44);border-color:light-dark(#c4d4f3,#2b3f7a)}
 select:disabled{opacity:.45}
 .grid textarea{min-height:66px}
 .btns{flex-direction:column;margin:0}.btns button{width:100%;flex:none}
-@media(max-width:1000px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.c4,.c5,.c7{grid-column:span 6}.c3{grid-column:span 3}.c2{grid-column:span 3}.btns{flex-direction:row;grid-column:span 6}}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.c4,.c5,.c6,.c7{grid-column:span 6}.c3{grid-column:span 3}.c2{grid-column:span 3}.btns{flex-direction:row;grid-column:span 6}}
 @media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.grid>.f{grid-column:auto}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px -18px #0b1f4b80}
 form.card{padding:20px}
@@ -177,11 +177,11 @@ button:disabled{opacity:.6;cursor:wait}
   <div class="fh"><h2 id="ftitle">Ghi nhật ký mới</h2><span class="hint" id="sttline"></span></div>
   <div class="grid">
     <div class="f c2"><label for="ngay">Ngày tháng <small>tự động</small></label><input id="ngay" type="date" required></div>
-    <div class="f c4 ac"><label for="kh">Khách hàng <small>gõ để tìm</small></label>
+    <div class="f c6 ac"><label for="kh">Khách hàng <small>gõ để tìm</small></label>
       <input id="kh" required placeholder="VD: Trung Nguyên, NDK, BCN…" role="combobox" aria-autocomplete="list" aria-expanded="false">
       <ul id="khl" role="listbox" hidden></ul></div>
-    <div class="f c3"><label for="lh">Người liên hệ</label><input id="lh" placeholder="Họ tên"></div>
-    <div class="f c3"><label for="cv">Chức vụ</label><input id="cv" list="cvl" placeholder="VD: Trưởng phòng"><datalist id="cvl"><option>Giám đốc</option><option>Phó giám đốc</option><option>Trưởng phòng</option><option>Kế toán</option><option>Mua hàng</option><option>Trưởng khoa</option><option>Kỹ thuật viên</option></datalist></div>
+    <div class="f c2"><label for="lh">Người liên hệ</label><input id="lh" placeholder="Họ tên"></div>
+    <div class="f c2"><label for="cv">Chức vụ</label><input id="cv" list="cvl" placeholder="VD: Trưởng phòng"><datalist id="cvl"><option>Giám đốc</option><option>Phó giám đốc</option><option>Trưởng phòng</option><option>Kế toán</option><option>Mua hàng</option><option>Trưởng khoa</option><option>Kỹ thuật viên</option></datalist></div>
     <div class="f c2"><label for="ht">Hình thức LV</label><select id="ht"></select></div>
 
     <div class="f c3"><label for="nhom">Nhóm công việc</label><select id="nhom"></select></div>
