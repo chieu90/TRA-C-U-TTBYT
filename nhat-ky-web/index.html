@@ -4,14 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nhật ký công việc</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
 /* VOICE: công cụ làm việc hằng ngày, gọn, rõ, không trang trí thừa
    IDEA: cuốn sổ nhật ký bán hàng — mỗi lần gặp khách là một dòng trong sổ
    PICTURE: chính biểu mẫu ghi nhật ký, đặt ngay đầu trang, cạnh đó là sổ các dòng đã ghi
-   COLOUR and TYPE: dải xanh oxford #0b1f4b, panel trắng, hồng cánh sen #e0115f cho nút chính; Red Hat Display + Red Hat Text
+   COLOUR and TYPE: dải xanh oxford #0b1f4b, panel trắng, hồng cánh sen #e0115f cho nút chính; phông hệ thống (San Francisco / Segoe UI / Roboto)
    LAYOUT: dải tiêu đề, dưới là 2 cột (form | sổ ghi), dưới 900px xếp chồng */
 :root{color-scheme:light dark;
 --bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0f1a3a);--ink:light-dark(#0b1630,#e8ecf6);
@@ -19,8 +17,8 @@
 --field:light-dark(#f7f8fc,#0a1430);--chip:light-dark(#e8ecf7,#1b2852)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:inherit;font-weight:700;margin:0;line-height:1.05;text-wrap:balance}
 .band{padding:clamp(18px,2.5vw,32px) 16px}
 header.band{background:var(--band);color:#fff;padding-bottom:84px}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
@@ -72,7 +70,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;flex:1}
 .bh{padding:18px 20px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 .tools{display:flex;flex-wrap:wrap;gap:8px}.tools input{width:200px}.tools #qma{width:150px}.tools select{width:auto}
 .stats{display:flex;gap:18px;flex-wrap:wrap;padding:12px 20px;font-size:14px;color:var(--mute)}
-.stats b{font-family:"Red Hat Display";font-size:22px;color:var(--ink);margin-right:4px}
+.stats b{font-size:22px;color:var(--ink);margin-right:4px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--field)}
@@ -83,7 +81,7 @@ td.n{white-space:nowrap}
 .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--chip)}
 .t-ht{background:#d7f2e3;color:#0b6b3a}.t-dang{background:#fff0c9;color:#7a5200}.t-chua{background:#e4e7ef;color:#4a536b}
 .t-ok{background:#d7f2e3;color:#0b6b3a}.t-no{background:#fde0ea;color:#a10a45}.t-wait{background:#e0e8ff;color:#22409c}
-.mc{font-family:ui-monospace,monospace;font-size:13px;white-space:nowrap}
+.mc{font-family:inherit;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
 .act button{min-height:34px;padding:0 10px;font-size:13px;font-weight:500}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--band);color:#fff;padding:12px 16px;border-radius:10px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:9}
@@ -121,7 +119,7 @@ form.card{padding:12px 18px 10px}
 .grid input,.grid select{padding:0 10px}.grid select{padding-right:30px;background-position:right 10px center}
 .grid textarea{height:34px;min-height:34px;padding:6px 10px;font-size:15px;line-height:1.4;resize:vertical;border-radius:8px}
 .btns{padding-top:19px;flex-direction:row;gap:8px}.btns button{height:34px;min-height:34px;border-radius:8px;font-size:15px;padding:0 12px}
-.btns .pri{flex:2}.btns #lamlai{flex:1}
+.btns .pri{flex:2}.btns #lamlai{flex:1}.btns button{white-space:nowrap;padding:0 8px;font-size:14px;width:auto;min-width:0}
 .code button{padding:0 10px}
 .rule{margin-top:6px;font-size:12.5px}
 @media(max-width:1000px){.btns{padding-top:0}}
