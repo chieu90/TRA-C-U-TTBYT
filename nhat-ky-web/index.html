@@ -147,7 +147,7 @@ header .who{font-size:13.5px}header .who button{min-height:30px;height:30px;padd
 .msp label{font-size:13px}
 @media(min-width:1001px){.book .bh{flex-wrap:nowrap;gap:12px}.book .bh h2{font-size:16px;white-space:nowrap;margin:0}
 .book .tools{flex-wrap:nowrap;gap:6px;flex:1;justify-content:flex-end;min-width:0}
-.book .tools>*{flex:0 1 auto;min-width:0}.book .tools #q{width:190px}.book .tools #qma{width:120px}.book .tools #fnv{max-width:160px}
+.book .tools>*{flex:0 1 auto;min-width:0}.book .tools #q{width:170px}.book .tools #qma{width:110px}.book .tools #fnhom{max-width:150px}.book .tools #fnv{max-width:160px}
 .book .tools input,.book .tools select,.book .tools button,.book .ms>button{font-size:13px;height:34px;min-height:34px}.book .tools button{padding:0 12px}.book .ms>button{min-width:110px}.book .msp{top:38px}}.book .msp{top:40px}
 .mc .loai{color:#1a56db;font-weight:600}
 .grid .miss{border-color:#c40d52;box-shadow:0 0 0 3px #c40d5222}
@@ -222,7 +222,7 @@ button:disabled{opacity:.6;cursor:wait}
 
 <section class="card book">
   <div class="bh"><h2 id="btitle">Sổ nhật ký của tôi</h2>
-    <div class="tools"><select id="fnv" aria-label="Lọc nhân viên" hidden></select><input id="qma" type="search" class="mc" list="mal" placeholder="Tìm mã CV…" aria-label="Tìm mã công việc"><datalist id="mal"></datalist><input id="q" type="search" placeholder="Tìm khách, nội dung…" aria-label="Tìm"><div class="ms"><button type="button" id="fthb" aria-haspopup="true" aria-expanded="false">Mọi tháng</button><div class="msp" id="fthp" hidden></div></div><select id="ftt" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option></select><button type="button" id="reload">Tải lại</button><button type="button" id="bcbtn" class="pri">Tổng hợp BC</button></div></div>
+    <div class="tools"><select id="fnv" aria-label="Lọc nhân viên" hidden></select><input id="qma" type="search" class="mc" list="mal" placeholder="Tìm mã CV…" aria-label="Tìm mã công việc"><datalist id="mal"></datalist><input id="q" type="search" placeholder="Tìm khách, nội dung…" aria-label="Tìm"><select id="fnhom" aria-label="Lọc nhóm công việc"><option value="">Mọi nhóm CV</option></select><div class="ms"><button type="button" id="fthb" aria-haspopup="true" aria-expanded="false">Mọi tháng</button><div class="msp" id="fthp" hidden></div></div><select id="ftt" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option></select><button type="button" id="reload">Tải lại</button><button type="button" id="bcbtn" class="pri">Tổng hợp BC</button></div></div>
   <div class="stats" id="stats"></div>
   <div class="scroll"><table class="stack"><thead><tr><th>STT</th><th>Ngày</th><th>Khách hàng</th><th>Người liên hệ</th><th>Hình thức</th><th>Nhóm CV</th><th>Mã CV</th><th>Thời hạn</th><th>Nội dung</th><th>Trạng thái</th><th>Kết quả</th><th>Ghi chú / kiến nghị</th><th>Nhân viên</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
   <div class="empty" id="empty" hidden>Chưa có dòng nào.</div>
@@ -276,6 +276,7 @@ async function load(){
     $('uten').textContent=user.ten;$('uql').innerHTML=user.ql?`<span class="tag-ql">${esc(user.vaiTro||'Quản lý')}</span>`:'';
     $('btitle').textContent=user.ql?'Sổ nhật ký toàn công ty':'Sổ nhật ký của tôi';
     opts('ht',dm.ht);opts('nhom',dm.nhom);opts('tt',dm.tt);opts('kq',dm.kq);setLoai('');
+    $('fnhom').innerHTML='<option value="">Mọi nhóm CV</option>'+dm.nhom.map(v=>`<option>${esc(v)}</option>`).join('');
     $('ftt').innerHTML='<option value="">Mọi trạng thái</option>'+dm.tt.map(v=>`<option>${esc(v)}</option>`).join('');
     $('fnv').hidden=!user.ql;
     show('app');clear();render();
@@ -364,8 +365,8 @@ $('fthb').onclick=e=>{e.stopPropagation();const mo=$('fthp').hidden;thVe();$('ft
 $('fthp').onclick=e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;thSel.clear();if(a==='nay')thSel.add(thNay());$('fthp').querySelectorAll('input').forEach(i=>i.checked=thSel.has(i.value));thNhan();render()};
 $('fthp').onchange=e=>{const i=e.target;i.checked?thSel.add(i.value):thSel.delete(i.value);thNhan();render()};
 document.addEventListener('click',thDong);document.addEventListener('keydown',e=>{if(e.key==='Escape')thDong()});
-const filt=()=>{const q=noDia($('q').value),f=$('ftt').value,qm=noDia($('qma').value).trim(),nv=$('fnv').value;
-  return rows.filter(r=>(!thSel.size||thSel.has(thOf(r)))&&(!f||r.tt===f)&&(!nv||r.maNv===nv)&&(!qm||noDia((r.loai||'')+' '+(r.ma||'')).includes(qm))&&(!q||noDia([r.kh,r.lh,r.ma,r.nd,r.gc,r.nhom,r.nv].join(' ')).includes(q)))};
+const filt=()=>{const q=noDia($('q').value),f=$('ftt').value,qm=noDia($('qma').value).trim(),nv=$('fnv').value,nh=$('fnhom').value;
+  return rows.filter(r=>(!nh||r.nhom===nh)&&(!thSel.size||thSel.has(thOf(r)))&&(!f||r.tt===f)&&(!nv||r.maNv===nv)&&(!qm||noDia((r.loai||'')+' '+(r.ma||'')).includes(qm))&&(!q||noDia([r.kh,r.lh,r.ma,r.nd,r.gc,r.nhom,r.nv].join(' ')).includes(q)))};
 function render(){
   if(user&&user.ql){const cur=$('fnv').value,nvs=[...new Map(rows.map(r=>[r.maNv,r.nv])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
     $('fnv').innerHTML='<option value="">Mọi nhân viên</option>'+nvs.map(([m,t])=>`<option value="${esc(m)}">${esc(t||m)}</option>`).join('');$('fnv').value=cur}
@@ -380,7 +381,7 @@ function render(){
   const c=t=>v.filter(r=>r.tt===t).length;
   $('stats').innerHTML=`<span><b>${v.length}</b>dòng</span>`+(dm?dm.tt:[]).map(t=>`<span><b>${c(t)}</b>${esc(t.toLowerCase())}</span>`).join('')+`<span><b>${v.filter(r=>r.kq==='Đồng ý').length}</b>khách đồng ý</span>`}
 $('tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.e)edit(+b.dataset.e);else if(b.dataset.s)luuTT(+b.dataset.s);else if(b.dataset.h){sua=null;render()}else if(b.dataset.d)del(+b.dataset.d)};
-$('q').oninput=render;$('qma').oninput=render;$('ftt').onchange=render;$('fnv').onchange=render;
+$('q').oninput=render;$('qma').oninput=render;$('ftt').onchange=render;$('fnhom').onchange=render;$('fnv').onchange=render;
 
 // tổng hợp báo cáo: dùng cùng bộ lọc tháng / nhân viên / tìm kiếm của sổ
 let bcMo=false;
@@ -389,7 +390,7 @@ function baoCao(v){
   const TT=dm?dm.tt:[],KQ=dm?dm.kq:[],n=f=>v.filter(f).length,hn=today();
   const tre=v.filter(r=>r.han&&r.han<hn&&r.tt!=='Hoàn thành');
   const nhom=(key,ten)=>{const m=new Map();v.forEach(r=>{const k=r[key]||'(trống)';if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return [...m.entries()].sort((a,b)=>b[1].length-a[1].length)};
-  const loc=[thSel.size?'tháng '+[...thSel].sort().map(thVn).join(', '):'mọi tháng',$('fnv').value?$('fnv').selectedOptions[0].textContent:(user.ql?'mọi nhân viên':user.ten)].join(' · ');
+  const loc=[thSel.size?'tháng '+[...thSel].sort().map(thVn).join(', '):'mọi tháng',$('fnv').value?$('fnv').selectedOptions[0].textContent:(user.ql?'mọi nhân viên':user.ten),$('fnhom').value?'nhóm '+$('fnhom').value:'mọi nhóm CV'].join(' · ');
   const max=Math.max(1,...nhom('nhom').map(x=>x[1].length));
   const bang=(dau,dong)=>`<div class="scroll"><table><thead><tr>${dau}</tr></thead><tbody>${dong||'<tr><td colspan="9" style="color:var(--mute)">Không có dữ liệu</td></tr>'}</tbody></table></div>`;
   const thCot=TT.map(t=>`<th class="n">${esc(t)}</th>`).join('')+KQ.map(k=>`<th class="n">${esc(k)}</th>`).join('');
