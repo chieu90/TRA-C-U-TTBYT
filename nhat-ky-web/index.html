@@ -299,8 +299,8 @@ const F=['kh','lh','cv','ht','nhom','loai','ma','han','nd','tt','kq','gc'];
 function clear(){editId=null;maTuDong=true;F.forEach(k=>$(k).value='');setLoai('');$('ngay').value=today();
   $('ftitle').textContent='Ghi nhật ký mới';$('save').textContent='Lưu nhật ký';$('sttline').textContent='STT tự cấp khi lưu';goiY()}
 $('lamlai').onclick=clear;
-// bắt buộc: mọi ô trừ Người liên hệ và Chức vụ
-const BAT_BUOC=[['ngay','Ngày tháng'],['kh','Khách hàng'],['ht','Hình thức LV'],['nhom','Nhóm công việc'],['loai','Mã công việc'],['ma','Tự đặt theo quy định'],['han','Thời hạn'],['nd','Nội dung trao đổi'],['tt','Trạng thái'],['kq','Kết quả'],['gc','Ghi chú hoặc kiến nghị']];
+// bắt buộc: mọi ô trừ Người liên hệ, Chức vụ, Ghi chú
+const BAT_BUOC=[['ngay','Ngày tháng'],['kh','Khách hàng'],['ht','Hình thức LV'],['nhom','Nhóm công việc'],['loai','Mã công việc'],['ma','Tự đặt theo quy định'],['han','Thời hạn'],['nd','Nội dung trao đổi'],['tt','Trạng thái'],['kq','Kết quả']];
 BAT_BUOC.forEach(([id])=>{const h=()=>$(id).classList.remove('miss');$(id).addEventListener('input',h);$(id).addEventListener('change',h)});
 $('fm').onsubmit=async e=>{e.preventDefault();
   const thieu=BAT_BUOC.filter(([id])=>!$(id).value.trim());
