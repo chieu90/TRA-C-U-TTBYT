@@ -150,10 +150,12 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 #login{max-width:380px;margin:-58px auto 40px;padding:22px}
 #login .f{margin-bottom:12px}#login label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}#lerr{color:var(--bad);font-size:13px;min-height:1em}
 .who button.sm{min-height:30px}
+.apps{display:flex;gap:8px;margin:0 0 18px}.apps a{display:flex;flex-direction:column;align-items:center;gap:5px;width:86px;padding:8px 4px 6px;border-radius:12px;color:#dfe5f5;text-decoration:none;font-size:12.5px;font-weight:600;line-height:1.2;text-align:center}.apps svg{width:52px;height:52px;background:#fff;border-radius:13px;padding:6px;box-shadow:0 4px 12px -4px #0008}.apps a:hover{background:#132a62}.apps a.on{background:#132a62;box-shadow:inset 0 0 0 1px #2b4382;color:#fff}
 </style>
 </head>
 <body>
 <header>
+  <nav class="apps" aria-label="Ứng dụng"><a href="https://nhatky-adc.vercel.app/"><svg viewBox="0 0 48 48"><rect x="9" y="5" width="28" height="37" rx="4" fill="#fbbf47"/><path d="M13 5h5v37h-5a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill="#9b4f8c"/><path d="M22 14h10M22 20h10M22 26h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M42 29 28 43" stroke="#ec5a47" stroke-width="5" stroke-linecap="round"/><path d="M27 41l-2 5 5-2z" fill="#3a2a5a"/></svg><span>Nhật ký</span></a><a href="https://nhatky-adc.vercel.app/khach-hang/" class="on" aria-current="page"><svg viewBox="0 0 48 48"><rect x="10" y="14" width="34" height="26" rx="5" fill="#f28b82"/><rect x="4" y="9" width="34" height="26" rx="5" fill="#1fb397"/><circle cx="14" cy="18" r="4.5" fill="#fff"/><path d="M7 31a7 6.5 0 0 1 14 0z" fill="#fff"/><path d="M25 16h8M25 22h8M25 28h8" stroke="#13705e" stroke-width="2.6" stroke-linecap="round"/></svg><span>Khách hàng</span></a></nav>
   <div class="top">
     <div>
       <h1>Quản lý khách hàng</h1>
@@ -162,7 +164,6 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
     <div class="who" id="who" hidden>
       <span id="nvWrap" hidden>Nhân viên quản lý <select id="nv"></select></span>
       <span>Xin chào <b id="uten" style="color:#fff"></b></span>
-      <a href="/" style="color:#b9c4e4">Nhật ký công việc</a>
       <button class="sm" id="out" style="background:#132a62;border-color:#2b4382;color:#fff">Đăng xuất</button>
     </div>
   </div>
