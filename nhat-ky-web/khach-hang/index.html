@@ -150,7 +150,8 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 #login{max-width:380px;margin:-58px auto 40px;padding:22px}
 #login .f{margin-bottom:12px}#login label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}#lerr{color:var(--bad);font-size:13px;min-height:1em}
 .who button.sm{min-height:30px}
-.apps{display:flex;gap:8px;margin:0 0 18px}.apps a{display:flex;flex-direction:column;align-items:center;gap:5px;width:86px;padding:8px 4px 6px;border-radius:12px;color:#dfe5f5;text-decoration:none;font-size:12.5px;font-weight:600;line-height:1.2;text-align:center}.apps svg{width:52px;height:52px;background:#fff;border-radius:13px;padding:6px;box-shadow:0 4px 12px -4px #0008}.apps a:hover{background:#132a62}.apps a.on{background:#132a62;box-shadow:inset 0 0 0 1px #2b4382;color:#fff}
+.apps{display:flex;gap:4px;margin:0 0 10px}.apps a{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:50px;padding:4px 6px 3px;border-radius:8px;color:#dfe5f5;text-decoration:none;font-size:10.5px;font-weight:600;line-height:1.15;text-align:center;white-space:nowrap}.apps svg{width:28px;height:28px;background:#fff;border-radius:7px;padding:3px;box-shadow:0 3px 8px -3px #0008}.apps a:hover{background:#132a62}.apps a.on{background:#132a62;box-shadow:inset 0 0 0 1px #2b4382;color:#fff}
+.tw th{position:relative}.nam thead th{position:sticky}.rzh{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:2;touch-action:none}.rzh:hover,.rzh.on{background:linear-gradient(to right,transparent 2px,#e0115f 2px,#e0115f 4px,transparent 4px)}body.rzing{cursor:col-resize;user-select:none}table.rz{table-layout:fixed;min-width:0}table.rz td{overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -635,6 +636,29 @@ $('#pPdf').onclick=async e=>{
 };
 $('#pCopy').onclick=async()=>{const t=vanBanPhieu();try{await navigator.clipboard.writeText(t);toast('Đã sao chép – dán vào Zalo hoặc ghi chú')}catch(err){const a=$('#pTxt');a.value=t;a.hidden=false;a.select();toast('Bôi đen sẵn – nhấn Ctrl/Cmd+C để chép')}};
 
+// kéo dãn độ rộng cột (kéo mép phải tiêu đề cột; bấm đúp để trả mặc định) — nhớ trên máy này
+(function(){const K='kh-cot';let L={};try{L=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+  const luu=()=>{try{localStorage.setItem(K,JSON.stringify(L))}catch(e){}};
+  document.querySelectorAll('.tw table').forEach((tb,ti)=>{
+    const ths=[...tb.tHead.rows[0].cells],id='t'+ti;
+    const ap=w=>{tb.classList.add('rz');ths.forEach((th,i)=>th.style.width=w[i]+'px');tb.style.width=w.reduce((a,b)=>a+b,0)+'px'};
+    if(L[id]&&L[id].length===ths.length)ap(L[id]);
+    ths.forEach((th,i)=>{
+      if(i===ths.length-1&&!th.textContent.trim())return;
+      const h=document.createElement('span');h.className='rzh';h.title='Kéo để đổi độ rộng cột · bấm đúp để trả mặc định';th.appendChild(h);
+      h.addEventListener('click',e=>e.stopPropagation());
+      h.addEventListener('pointerdown',e=>{
+        if(e.button)return;e.preventDefault();e.stopPropagation();
+        const w=ths.map(t=>t.getBoundingClientRect().width);ap(w);
+        const x0=e.clientX,w0=w[i];h.setPointerCapture(e.pointerId);h.classList.add('on');document.body.classList.add('rzing');
+        const mv=ev=>{w[i]=Math.max(40,w0+ev.clientX-x0);ap(w)};
+        const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+          h.classList.remove('on');document.body.classList.remove('rzing');L[id]=w.map(Math.round);luu()};
+        h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
+      h.addEventListener('dblclick',e=>{e.stopPropagation();delete L[id];luu();tb.classList.remove('rz');tb.style.width='';ths.forEach(t=>t.style.width='')});
+    });
+  });
+})();
 tai();
 </script>
 </body>
