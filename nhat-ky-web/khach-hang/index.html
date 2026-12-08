@@ -84,8 +84,12 @@ tr.kh.on td{background:var(--sel)}
 .r2 .tot div{padding:3px 10px}.r2 .tot b{font-size:15px}
 .ba .cols{gap:22px}
 @media(max-width:1200px){.ba{grid-template-columns:minmax(0,1fr)}}
-.ba2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
-@media(max-width:1100px){.ba2{grid-template-columns:minmax(0,1fr)}}
+.ba2{display:grid;grid-template-columns:minmax(0,1.1fr) 14px minmax(0,1fr);gap:4px;align-items:stretch}
+.ba2>.spl{cursor:col-resize;border-radius:6px;touch-action:none;background:linear-gradient(to right,transparent 6px,var(--line) 6px,var(--line) 8px,transparent 8px)}
+.ba2>.spl:hover,.ba2>.spl.on{background:linear-gradient(to right,transparent 5px,var(--acc) 5px,var(--acc) 9px,transparent 9px)}
+.ba2.rong{grid-template-columns:minmax(0,1fr)!important}.ba2.rong>.spl{display:none}
+#wNk{resize:vertical;min-height:160px}
+@media(max-width:1100px){.ba2{grid-template-columns:minmax(0,1fr)!important}.ba2>.spl{display:none}}
 .h3c{min-height:30px;margin:4px 0 8px}
 #wNk table{table-layout:fixed}
 #wNk th:nth-child(1){width:92px}#wNk th:nth-child(2){width:118px}#wNk th:nth-child(3){width:22%}#wNk th:nth-child(4){width:auto}#wNk th:nth-child(5){width:150px}
@@ -283,8 +287,9 @@ tr.kh td:first-child>b{font-size:.75em}
             <tbody id="tbMt"></tbody>
           </table></div>
         </div>
+        <div class="spl" id="spl" title="Kéo sang trái/phải để nới rộng Nhật ký · bấm đúp để trả mặc định"></div>
         <div>
-          <h3 class="h3c">2. Nhật ký tương tác <span class="hint">lấy tự động từ Nhật ký công việc</span></h3>
+          <h3 class="h3c"><span>2. Nhật ký tương tác <span class="hint">lấy tự động từ Nhật ký công việc · kéo góc dưới để nới cao</span></span><button class="sm" id="nkRong">⤢ Mở rộng</button></h3>
           <div class="tw nam" id="wNk"><table>
             <thead><tr><th>Ngày tháng</th><th>Loại công việc</th><th>Người liên hệ</th><th>Nội dung</th><th>NV phụ trách</th></tr></thead>
             <tbody id="tbNk"></tbody>
@@ -505,7 +510,7 @@ function ve(){
     (rows.length?`<tr><td colspan="2"><b>Tổng cộng</b></td><td class="r"><b>${fmt(sA)}</b></td><td class="r"><b>${fmt(sB)}</b></td><td class="r">${pct(sA,sB)}</td><td></td></tr>`:'');
   const nk=D.nk[chon].filter(n=>trong(n.ngay.slice(0,7))).sort((a,b)=>b.ngay.localeCompare(a.ngay));
   $('#tbNk').innerHTML=nk.map(dongNk).join('')||`<tr><td colspan="5" class="hint">Không có nhật ký trong khung thời gian</td></tr>`;
-  {const h=Math.max($('#wMt').offsetHeight,240)+'px';$('#wNk').style.height=h;$('#wNk').style.maxHeight=h}
+  {const w=$('#wNk');if(!w.dataset.tay){const h=Math.max($('#wMt').offsetHeight,240);w.style.height=h+'px';w.dataset.h=h}w.style.maxHeight='none'}
   $('#tbDx').innerHTML=dx.map(dongDx).join('')||`<tr><td colspan="5" class="hint">Chưa có kiến nghị</td></tr>`;
 }
 
@@ -659,6 +664,18 @@ $('#pCopy').onclick=async()=>{const t=vanBanPhieu();try{await navigator.clipboar
       h.addEventListener('dblclick',e=>{e.stopPropagation();delete L[id];luu();tb.classList.remove('rz');tb.style.width='';ths.forEach(t=>t.style.width='')});
     });
   });
+})();
+// Nhật ký tương tác: kéo vạch giữa để nới rộng, kéo góc dưới để nới cao, nút Mở rộng = cả bề ngang
+(function(){const g=document.querySelector('.ba2'),s=$('#spl'),w=$('#wNk'),b=$('#nkRong');
+  s.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();s.setPointerCapture(e.pointerId);s.classList.add('on');document.body.classList.add('rzing');
+    const r=g.getBoundingClientRect();
+    const mv=ev=>{const x=Math.min(Math.max(ev.clientX-r.left-7,180),r.width-260);g.style.gridTemplateColumns=x+'px 14px minmax(0,1fr)'};
+    const up=()=>{s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',up);s.classList.remove('on');document.body.classList.remove('rzing')};
+    s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up)});
+  s.addEventListener('dblclick',()=>{g.style.gridTemplateColumns=''});
+  b.onclick=()=>{const on=g.classList.toggle('rong');b.textContent=on?'⤡ Thu gọn':'⤢ Mở rộng';if(on)w.scrollIntoView({block:'nearest',behavior:'smooth'})};
+  // người dùng tự kéo cao thì giữ nguyên chiều cao đó khi đổi khách / đổi khung thời gian
+  document.addEventListener('mouseup',()=>{if(w.offsetHeight&&w.dataset.h&&Math.abs(w.offsetHeight-w.dataset.h)>3)w.dataset.tay=1});
 })();
 tai();
 </script>
