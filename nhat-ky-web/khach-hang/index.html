@@ -449,7 +449,7 @@ function ve(){
   const nhom=(n,tb,dem)=>{const r=ds.filter(k=>k.nhom===n&&(!q||k.ten.toLowerCase().includes(q))).sort((a,b)=>a.ten.localeCompare(b.ten,'vi'));
     $(dem).textContent=`(${r.length} khách${r.length>5?' · cuộn để xem thêm':''})`;
     $(tb).innerHTML=r.map(k=>`<tr class="kh ${k.id===chon?'on':''}" data-k="${k.id}">
-      <td><b>${esc(k.ten)}</b>${S.user.ql&&!loc?`<div class="hint">${esc(k.nv)}</div>`:''}</td><td>${esc(k.diaChi)}</td><td>${k.phanLoai?`<span class="tag ${esc(k.phanLoai)}">${esc(k.phanLoai)}</span>`:''}</td>
+      <td><b>${esc(k.ten)}</b></td><td>${esc(k.diaChi)}</td><td>${k.phanLoai?`<span class="tag ${esc(k.phanLoai)}">${esc(k.phanLoai)}</span>`:''}</td>
       <td>${esc(k.kenh)}</td><td>${esc(k.dauMoi)}</td><td style="white-space:nowrap">${esc(k.dt)}</td>${nutO(k.nhom==='tn'?'kt':'kh',k)}</tr>`).join('')||`<tr><td colspan="7" class="hint">Chưa có khách</td></tr>`;
     const w=$(tb).closest('.nam'),tr=[...$(tb).rows].slice(0,5);
     w.style.maxHeight=(w.querySelector('thead').offsetHeight+tr.reduce((h,x)=>h+x.offsetHeight,0)+2)+'px'};
