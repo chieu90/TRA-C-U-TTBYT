@@ -232,14 +232,14 @@ tr.kh td:first-child>b{font-size:.75em}
         <div>
           <div class="r2"><span>2.1 Các sản phẩm đã mua từ Avanta <span class="hint" id="avNam" title="Tự động từ doanh số bán hàng (tab DoanhSo)"></span></span></div>
           <div class="tw"><table class="eq tAv">
-            <thead><tr><th>Thương hiệu</th><th>Sản phẩm</th><th class="r">SL</th><th class="r">Doanh số (đ)</th></tr></thead>
+            <thead><tr><th>Thương hiệu</th><th>Mã SP</th><th class="r">SL</th><th class="r">Doanh số (đ)</th></tr></thead>
             <tbody id="tbAv"></tbody><tfoot id="ftAv"></tfoot>
           </table></div>
         </div>
         <div>
           <div class="r2"><span>2.2 Các sản phẩm mua từ đối tác khác (Tự điền)</span><button class="sm" id="btnHh">+ Thêm hàng</button></div>
           <div class="tw"><table class="eq tHh">
-            <thead><tr><th>Thương hiệu</th><th>Sản phẩm</th><th class="r">SL</th><th class="r">Doanh số (đ)</th><th></th></tr></thead>
+            <thead><tr><th>Thương hiệu</th><th>Mã SP</th><th class="r">SL</th><th class="r">Doanh số (đ)</th><th></th></tr></thead>
             <tbody id="tbHh"></tbody><tfoot id="ftHh"></tfoot>
           </table></div>
         </div>
@@ -412,7 +412,7 @@ const F_KT=[{k:'ten',l:'Tên khách hàng (không đổi được)',ro:1},{k:'di
   {k:'nhom',l:'Nhóm khách hàng',t:'select',o:[['tn','C – Khách tiềm năng'],['moi','B – Khách mới (đã mở mã)'],['cu','A – Khách cũ']]},
   {k:'nguon',l:'Lịch sử hình thành',t:'select',o:['Tự tìm kiếm','Được giới thiệu','Data từ công ty']},{k:'dienGiai',l:'Diễn giải nguồn gốc',t:'area'}];
 const F_DB=[{k:'ten',l:'Cơ sở y tế / Đại lý',req:1},{k:'tinh',l:'Tỉnh',req:1,dl:TINH},{k:'kenh',l:'Kênh',t:'select',o:['ETC','OTC']}];
-const F_HH=()=>[{k:'th',l:'Thương hiệu (hãng khác, gõ tự do)',req:1,dl:[...new Set([...HANG_NGOAI,...Object.values(D.hh).flat().map(h=>h.th)])]},{k:'sp',l:'Sản phẩm',req:1,dl:[...new Set(Object.values(D.hh).flat().map(h=>h.sp))]},{k:'sl',l:'Số lượng',t:'number'},{k:'ds',l:'Doanh số (đ)',t:'number'}];
+const F_HH=()=>[{k:'th',l:'Thương hiệu (hãng khác, gõ tự do)',req:1,dl:[...new Set([...HANG_NGOAI,...Object.values(D.hh).flat().map(h=>h.th)])]},{k:'sp',l:'Mã sản phẩm',req:1,dl:[...new Set(Object.values(D.hh).flat().map(h=>h.sp))]},{k:'sl',l:'Số lượng',t:'number'},{k:'ds',l:'Doanh số (đ)',t:'number'}];
 const F_DX=()=>[{k:'ngay',l:'Ngày',t:'date',def:homNay,req:1},{k:'nd',l:'Nội dung',t:'area',req:1},{k:'cap',l:'Cấp độ',t:'select',o:['1','2','3']},{k:'tt',l:'Trạng thái',t:'select',o:['Chờ xử lý','Đang xử lý','Đã xử lý']}];
 const F_GD=()=>[{k:'ngay',l:'Ngày tháng',t:'date',def:homNay,req:1},{k:'gd',l:'Giai đoạn',t:'select',o:GD4},{k:'nd',l:'Nội dung',t:'area'}];
 const F_MT=()=>{const b=Object.entries(D.ban[chon]||{}),nam=homNay.slice(0,4);
@@ -474,7 +474,7 @@ function ve(){
   const sum=(a,x)=>a.reduce((s,h)=>s+(+h[x]||0),0);
   $('#tbDb').innerHTML=db.map(d=>`<tr>${c(d.ten)}${c(d.tinh)}<td class="k"><span class="tag ${esc((d.kenh||'').toLowerCase())}">${esc(d.kenh)}</span></td>${nutO('db',d)}</tr>`).join('')+pad(db.length,4);
   $('#ftDb').innerHTML=`<tr><td>${db.filter(d=>d.kenh==='ETC').length} cơ sở y tế</td><td>${db.filter(d=>d.kenh==='OTC').length} đại lý</td><td>${new Set(db.map(d=>d.tinh)).size} tỉnh</td><td></td></tr>`;
-  $('#tbAv').innerHTML=av.map(h=>`<tr>${c(h.th,'k')}<td class="t" title="${esc(h.sp+' · '+h.ma)}">${esc(h.sp)}</td>${c(fmt(h.sl),'r')}${c(fmt(h.ds),'r')}</tr>`).join('')+pad(av.length,4);
+  $('#tbAv').innerHTML=av.map(h=>`<tr>${c(h.th,'k')}<td class="t" title="${esc(h.sp)}">${esc(h.ma)}</td>${c(fmt(h.sl),'r')}${c(fmt(h.ds),'r')}</tr>`).join('')+pad(av.length,4);
   $('#ftAv').innerHTML=`<tr><td colspan="2">Tổng cộng</td><td class="r">${fmt(sum(av,'sl'))}</td><td class="r">${fmt(sum(av,'ds'))}</td></tr>`;
   $('#tbHh').innerHTML=hh.map(h=>`<tr>${c(h.th,'k')}${c(h.sp)}${c(fmt(h.sl),'r')}${c(fmt(h.ds),'r')}${nutO('hh',h)}</tr>`).join('')+pad(hh.length,5);
   $('#ftHh').innerHTML=`<tr><td colspan="2">Tổng cộng</td><td class="r">${fmt(sum(hh,'sl'))}</td><td class="r">${fmt(sum(hh,'ds'))}</td><td></td></tr>`;
