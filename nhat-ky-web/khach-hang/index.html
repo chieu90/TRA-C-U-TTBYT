@@ -64,7 +64,7 @@ tr.kh{cursor:pointer}tr.kh:hover td{background:light-dark(#f8f9fd,#14204a)}
 tr.kh.on td{background:var(--sel)}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--chip)}
 .tag.A{background:#e0115f;color:#fff}.tag.B{background:#2563eb;color:#fff}.tag.C{background:#64748b;color:#fff}
-.tag.etc{background:light-dark(#dbeafe,#1e3a8a)}.tag.otc{background:light-dark(#dcfce7,#14532d)}
+.tag.etc{background:light-dark(#dbeafe,#1e3a8a)}.tag.otc{background:light-dark(#dcfce7,#14532d)}.tag.tt{background:light-dark(#fde68a,#78350f);font-size:10px;padding:0 5px;margin:0 5px 0 0;vertical-align:1px}
 .lv1{background:light-dark(#fee2e2,#5b1a1d);color:var(--bad)}.lv2{background:light-dark(#fef3c7,#4a3410);color:var(--warn)}.lv3{background:var(--chip)}
 .st-cho{color:var(--warn);font-weight:600}.st-xong{color:var(--ok);font-weight:600}
 .acts{white-space:nowrap;text-align:right}
@@ -221,7 +221,7 @@ tr.kh td:first-child>b{font-size:.75em}
       <div class="hd"><div><h2><span class="n">II</span>Thông tin về hoạt động của khách hàng</h2></div></div>
       <div class="ba"><div>
       <h4>1. Địa bàn (ETC/OTC)</h4>
-      <div class="r2"><span></span><button class="sm" id="btnDb">+ Thêm địa bàn</button></div>
+      <div class="r2"><span class="hint" id="ttNote">CSYT có dấu <span class="tag tt">TT</span> lấy tự động từ kết quả trúng thầu 2026</span><button class="sm" id="btnDb">+ Thêm địa bàn</button></div>
       <div class="tw cuon"><table class="eq tDb">
         <thead><tr><th>Cơ sở y tế / Đại lý</th><th>Tỉnh</th><th class="k">Kênh</th><th></th></tr></thead>
         <tbody id="tbDb"></tbody><tfoot id="ftDb"></tfoot>
@@ -341,6 +341,33 @@ async function dangNhap(e){e.preventDefault();$('#lerr').textContent='';$('#lbtn
   catch(err){$('#lerr').textContent=err.message}finally{$('#lbtn').disabled=false}}
 function hienLogin(m){$('#login').hidden=false;$('#app').hidden=true;$('#who').hidden=true;$('#kpis').hidden=true;$('#lma').value=store.get('nk-ma')||'';$('#lerr').textContent=m||''}
 const loi=e=>{if(e.message==='HET_PHIEN'){token=null;store.set('nk-token',null);hienLogin('Phiên đăng nhập đã hết, vui lòng đăng nhập lại.')}else toast('Lỗi: '+e.message)};
+// ---------- địa bàn tự động từ kết quả trúng thầu 2026 (data/trung_thau.json, cập nhật mỗi giờ) ----------
+let TT=null,ttDang=false;
+const ttChuan=s=>String(s||'').normalize('NFC').toUpperCase().replace(/\s+/g,' ').trim();
+async function taiTT(){
+  if(TT||ttDang)return;ttDang=true;
+  try{
+    const r=await fetch('https://raw.githubusercontent.com/chieu90/TRA-C-U-TTBYT/main/data/trung_thau.json');
+    const j=await r.json(),ci=Object.fromEntries(j.cot.map((c,i)=>[c,i])),m={};
+    j.rows.forEach(x=>{const k=ttChuan(x[ci.nha_thau]);if(!k)return;
+      const o=((m[k]=m[k]||{})[x[ci.cdt]]=m[k][x[ci.cdt]]||{tinh:x[ci.tinh],n:0,ds:0,hang:new Set(),ngay:''});
+      o.n++;o.ds+=(+x[ci.sl]||0)*(+x[ci.don_gia]||0);o.hang.add(x[ci.hang_chuan]||x[ci.hang]);if((x[ci.ngay]||'')>o.ngay)o.ngay=x[ci.ngay]});
+    TT={m,ds:Object.keys(m),nam:j.nam,cn:j.cap_nhat};
+    const n=$('#ttNote');if(n)n.innerHTML=`CSYT có dấu <span class="tag tt">TT</span> lấy tự động từ kết quả trúng thầu ${esc(j.nam)} (cập nhật ${esc(j.cap_nhat)})`;
+    if(chon)ve();
+  }catch(e){const n=$('#ttNote');if(n)n.textContent='Chưa tải được kết quả trúng thầu – tải lại trang để thử lại'}
+  finally{ttDang=false}
+}
+// CSYT khách đã trúng thầu (đứng riêng hoặc trong liên danh), bỏ nơi đã nhập tay
+function dbTT(ten,tay){
+  if(!TT||!ten)return[];
+  const k=ttChuan(ten),co=new Set((tay||[]).map(d=>ttChuan(d.ten))),g={};
+  TT.ds.filter(n=>n===k||(n.includes(k)&&n.includes('LIÊN DANH'))).forEach(n=>{
+    Object.entries(TT.m[n]).forEach(([cdt,o])=>{const x=(g[cdt]=g[cdt]||{tinh:o.tinh,n:0,ds:0,hang:new Set(),ld:false,ngay:''});
+      x.n+=o.n;x.ds+=o.ds;o.hang.forEach(h=>x.hang.add(h));if(n!==k)x.ld=true;if(o.ngay>x.ngay)x.ngay=o.ngay})});
+  return Object.entries(g).filter(([cdt])=>!co.has(ttChuan(cdt))).sort((a,b)=>b[1].ds-a[1].ds)
+    .map(([cdt,x])=>({ten:cdt,tinh:x.tinh,kenh:'ETC',tt:`Trúng thầu ${TT.nam}${x.ld?' (liên danh)':''}: ${x.n} mặt hàng · ${fmt(Math.round(x.ds))} đ · ${[...x.hang].filter(Boolean).join(', ')} · gần nhất ${x.ngay}`}));
+}
 async function tai(){
   if(!token)return hienLogin();
   $('#login').hidden=true;$('#app').hidden=false;
@@ -350,7 +377,7 @@ async function tai(){
   if(S.user.ql){$('#nvWrap').hidden=false;const cu=$('#nv').value;
     $('#nv').innerHTML='<option value="">Tất cả nhân viên</option>'+S.nv.map(n=>`<option>${esc(n)}</option>`).join('');$('#nv').value=S.nv.includes(cu)?cu:''}
   if(!$('#tu').value)datKhung('quy');
-  bung();ve();
+  bung();ve();taiTT();
 }
 // dữ liệu máy chủ → cấu trúc hiển thị
 function bung(){
@@ -465,14 +492,14 @@ function ve(){
   const k=khach(chon);
   $('#selbar').innerHTML=`<span class="hint">Đang xem</span><b>${esc(k.ten)}</b>${k.phanLoai?`<span class="tag ${esc(k.phanLoai)}">${esc(k.phanLoai)}</span>`:''}<span>${esc(k.kenh||'')}</span><span class="hint">${esc([k.dauMoi,k.dt].filter(Boolean).join(' · '))} · NV: ${esc(k.nv||'chưa gán')}</span><button class="pri sm pBtn" id="btnPhieu">Tóm tắt hoạt động</button>`;
   // II
-  const db=D.db[chon],hh=D.hh[chon],nam=homNay.slice(0,4);
+  const db=[...D.db[chon],...dbTT(k.ten,D.db[chon])],hh=D.hh[chon],nam=homNay.slice(0,4);
   $('#avNam').textContent='· tự động từ doanh số, năm '+nam;
   const av=Object.entries(D.ban[chon]||{}).map(([ma,o])=>{const[sl,dso]=banMa(chon,ma,t=>t.startsWith(nam));return{th:o.th,sp:o.sp||ma,ma,sl,ds:dso}}).filter(x=>x.sl||x.ds).sort((a,b)=>b.ds-a.ds);
   const N=Math.max(6,db.length,av.length,hh.length);
   const pad=(n,c)=>`<tr class="blank">${'<td></td>'.repeat(c)}</tr>`.repeat(Math.max(0,N-n));
   const c=(v,cls='t')=>`<td class="${cls}" title="${esc(v)}">${esc(v)}</td>`;
   const sum=(a,x)=>a.reduce((s,h)=>s+(+h[x]||0),0);
-  $('#tbDb').innerHTML=db.map(d=>`<tr>${c(d.ten)}${c(d.tinh)}<td class="k"><span class="tag ${esc((d.kenh||'').toLowerCase())}">${esc(d.kenh)}</span></td>${nutO('db',d)}</tr>`).join('')+pad(db.length,4);
+  $('#tbDb').innerHTML=db.map(d=>`<tr${d.tt?` title="${esc(d.tt)}"`:''}>${d.tt?`<td class="t"><span class="tag tt">TT</span>${esc(d.ten)}</td>`:c(d.ten)}${c(d.tinh)}<td class="k"><span class="tag ${esc((d.kenh||'').toLowerCase())}">${esc(d.kenh)}</span></td>${d.tt?'<td></td>':nutO('db',d)}</tr>`).join('')+pad(db.length,4);
   $('#ftDb').innerHTML=`<tr><td>${db.filter(d=>d.kenh==='ETC').length} cơ sở y tế</td><td>${db.filter(d=>d.kenh==='OTC').length} đại lý</td><td>${new Set(db.map(d=>d.tinh)).size} tỉnh</td><td></td></tr>`;
   $('#tbAv').innerHTML=av.map(h=>`<tr>${c(h.th,'k')}<td class="t" title="${esc(h.sp)}">${esc(h.ma)}</td>${c(fmt(h.sl),'r')}${c(fmt(h.ds),'r')}</tr>`).join('')+pad(av.length,4);
   $('#ftAv').innerHTML=`<tr><td colspan="2">Tổng cộng</td><td class="r">${fmt(sum(av,'sl'))}</td><td class="r">${fmt(sum(av,'ds'))}</td></tr>`;
@@ -554,7 +581,7 @@ function duLieuPhieu(){
   const nk=D.nk[chon].filter(n=>trong(n.ngay.slice(0,7))).sort((a,b)=>b.ngay.localeCompare(a.ngay));
   const dxAll=D.dx[chon].slice().sort((a,b)=>(b.ngay||'').localeCompare(a.ngay||''));
   const s=x=>mt.reduce((a,m)=>a+m[x],0);
-  return{k,db:D.db[chon],mt,nk,dxAll,sA:s('a'),sB:s('b'),sN:s('nt'),tu,den};
+  return{k,db:[...D.db[chon],...dbTT(k.ten,D.db[chon])],mt,nk,dxAll,sA:s('a'),sB:s('b'),sN:s('nt'),tu,den};
 }
 function moPhieu(){
   const d=duLieuPhieu(),k=d.k;
