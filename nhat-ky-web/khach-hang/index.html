@@ -502,7 +502,7 @@ function ve(){
   const db=[...D.db[chon],...dbTT(k.ten,D.db[chon])],hh=D.hh[chon],nam=homNay.slice(0,4);
   $('#avNam').textContent='· tự động từ doanh số, năm '+nam;
   const av=Object.entries(D.ban[chon]||{}).map(([ma,o])=>{const[sl,dso]=banMa(chon,ma,t=>t.startsWith(nam));return{th:o.th,sp:o.sp||ma,ma,sl,ds:dso}}).filter(x=>x.sl||x.ds).sort((a,b)=>b.ds-a.ds);
-  const N=Math.max(6,db.length,av.length,hh.length);
+  const N=6;if(ve._k!==chon){ve._k=chon;setTimeout(()=>document.querySelectorAll('.cuon').forEach(w=>w.scrollTop=0))}
   const pad=(n,c)=>`<tr class="blank">${'<td></td>'.repeat(c)}</tr>`.repeat(Math.max(0,N-n));
   const c=(v,cls='t')=>`<td class="${cls}" title="${esc(v)}">${esc(v)}</td>`;
   const sum=(a,x)=>a.reduce((s,h)=>s+(+h[x]||0),0);
