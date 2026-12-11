@@ -17,7 +17,7 @@
 /* logo Avanta mờ phủ toàn trang như watermark (không chặn thao tác chuột) */
 body::after { content: ""; position: fixed; inset: -50%; z-index: 9999; pointer-events: none;
   background: url("/static/avanta-wm.png") repeat; background-size: 420px auto; opacity: .06; transform: rotate(-30deg); }
-@media (prefers-color-scheme: dark) { body::after { opacity: .07; } }
+@media screen and (prefers-color-scheme: dark) { body::after { opacity: .07; } }
 @media print { body::after { opacity: .08; } }
 
 :root {
@@ -26,7 +26,7 @@ body::after { content: ""; position: fixed; inset: -50%; z-index: 9999; pointer-
   --ok: #15803d; --ok-bg: #e8f7ee; --bad: #c2410c; --bad-bg: #fdeee6; --warn: #b45309; --warn-bg: #fdf3e2;
   --shadow: 0 1px 2px rgba(16,35,70,.06), 0 6px 20px rgba(16,35,70,.06);
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1420; --surface: #141d2b; --text: #e5ebf3; --muted: #93a3b8; --line: #243145; --line-2: #1b2636;
     --brand: #3b8bdb; --brand-2: #22b3ad; --accent: #5aa2ec; --accent-soft: #16304d;
@@ -115,7 +115,7 @@ button.pri { color: #fff; border: 0; background: linear-gradient(135deg, var(--b
 .spec { color: var(--muted); font-size: 12.5px; max-width: 440px; }
 .spec.cut { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .hl { background: #fff3b0; color: inherit; border-radius: 3px; }
-@media (prefers-color-scheme: dark) { .hl { background: #5a4a00; } }
+@media screen and (prefers-color-scheme: dark) { .hl { background: #5a4a00; } }
 .empty { padding: 48px 16px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; }
 .scroll { overflow-x: auto; }
 @media (max-width: 760px) {
@@ -162,7 +162,7 @@ button.pri { color: #fff; border: 0; background: linear-gradient(135deg, var(--b
   .tabbar a.on { color: var(--accent); background: var(--accent-soft); }
 }
 :root { --series-1: #2a78d6; --grid: #e7ebf0; }
-@media (prefers-color-scheme: dark) { :root { --series-1: #3987e5; --grid: #243145; } }
+@media screen and (prefers-color-scheme: dark) { :root { --series-1: #3987e5; --grid: #243145; } }
 .kpis { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
 .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
 .kpi .lbl { color: var(--muted); font-size: 13px; }
@@ -243,7 +243,7 @@ select { padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--line)
 @media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi.big { grid-column: 1 / -1; } .grid2 { grid-template-columns: 1fr; } }
 /* ===== giao diện màu sắc cho trang KQ ===== */
 :root { --c-blue: #2a78d6; --c-orange: #eb6834; --c-aqua: #1baf7a; --c-violet: #6250d6; --c-magenta: #d55181; --bg2: #eef3fb; }
-@media (prefers-color-scheme: dark) { :root { --c-blue: #3987e5; --c-orange: #d95926; --c-aqua: #199e70; --c-violet: #9085e9; --c-magenta: #d55181; --bg2: #101a2a; } }
+@media screen and (prefers-color-scheme: dark) { :root { --c-blue: #3987e5; --c-orange: #d95926; --c-aqua: #199e70; --c-violet: #9085e9; --c-magenta: #d55181; --bg2: #101a2a; } }
 [data-c="blue"] { --c: var(--c-blue); } [data-c="orange"] { --c: var(--c-orange); } [data-c="aqua"] { --c: var(--c-aqua); }
 [data-c="violet"] { --c: var(--c-violet); } [data-c="magenta"] { --c: var(--c-magenta); }
 body { background: radial-gradient(1200px 500px at 85% -10%, rgba(14,159,154,.10), transparent 60%), var(--bg); }
@@ -325,8 +325,8 @@ button.cmp-btn { border: 0; font-family: inherit; cursor: pointer; }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.cmp-mode::after { display: none !important; }
-  body.cmp-mode { background: #fff !important; }
+  html, body { background: #fff !important; color: #14213d !important; }
+  body::after { display: none !important; }
   body.cmp-mode .side, body.cmp-mode .topbtns, body.cmp-mode .nav, body.cmp-mode .lang, body.cmp-mode .cmore, body.cmp-mode .acct, body.cmp-mode .acct-toast,
   body.cmp-mode .tabbar, body.cmp-mode .sub, body.cmp-mode .to-top, body.cmp-mode .ai-btn, body.cmp-mode .ai-box { display: none !important; }
   body.cmp-mode .wrap, body.cmp-mode .layout, body.cmp-mode main { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important; }
