@@ -320,16 +320,35 @@ body.cmp-mode main > :not(#cmp):not(.topbtns) { display: none !important; }
 body.cmp-mode .noc { display: none !important; }
 button.cmp-btn { border: 0; font-family: inherit; cursor: pointer; }
 .pdf-meta { display: none; }
-/* Xuất PDF trang so sánh: chỉ in phần so sánh, khổ A4 ngang */
+/* Xuất PDF trang so sánh: chỉ in phần so sánh, khổ A4 ngang.
+   Bố cục in để dạng khối đơn giản (không grid/sticky/fixed, không chặn ngắt trang ở khung lớn) để Safari/Chrome đều in ra nội dung. */
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.cmp-mode .side, body.cmp-mode .topbtns, body.cmp-mode .nav, body.cmp-mode .lang, body.cmp-mode .cmore, body.cmp-mode .acct, body.cmp-mode .acct-toast { display: none !important; }
-  body.cmp-mode .layout { grid-template-columns: minmax(0, 1fr) !important; }
-  body.cmp-mode .hero { padding: 10px 14px !important; }
-  body.cmp-mode .card, body.cmp-mode .kpi { box-shadow: none !important; break-inside: avoid; }
-  body.cmp-mode .pdf-meta { display: block; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  body.cmp-mode::after { display: none !important; }
+  body.cmp-mode { background: #fff !important; }
+  body.cmp-mode .side, body.cmp-mode .topbtns, body.cmp-mode .nav, body.cmp-mode .lang, body.cmp-mode .cmore, body.cmp-mode .acct, body.cmp-mode .acct-toast,
+  body.cmp-mode .tabbar, body.cmp-mode .sub, body.cmp-mode .to-top, body.cmp-mode .ai-btn, body.cmp-mode .ai-box { display: none !important; }
+  body.cmp-mode .wrap, body.cmp-mode .layout, body.cmp-mode main { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important; }
+  body.cmp-mode .hero { padding: 8px 12px !important; margin: 0 0 8px !important; border-radius: 10px; }
+  body.cmp-mode .hero h1 { font-size: 20px !important; margin: 0 !important; }
+  body.cmp-mode #cmp .card { box-shadow: none !important; border: 1px solid #e2e8f0; margin: 0 0 10px !important; animation: none !important; }
+  body.cmp-mode #cmp .kpi { box-shadow: none !important; break-inside: avoid; }
+  body.cmp-mode #cmp tr { break-inside: avoid; }
+  body.cmp-mode #cmp h2 { break-after: avoid; }
+  body.cmp-mode .pdf-meta { display: block; font-size: 12px; color: #5b6b82; margin: 0 0 8px; }
   body.cmp-mode .scroll { overflow: visible !important; max-height: none !important; }
+  /* khổ in hẹp làm trang tự chuyển sang giao diện điện thoại -> ép lại dạng bảng và 3 cột như máy tính */
+  body.cmp-mode #cmp .kpis { grid-template-columns: repeat(3, 1fr) !important; }
+  body.cmp-mode #cmp .kpi.big { grid-column: auto !important; }
+  body.cmp-mode #cmp .kpi:not(.big) .ki { display: revert !important; }
+  body.cmp-mode .tbl { width: 100%; font-size: 11.5px; }
+  body.cmp-mode .tbl thead { display: table-header-group !important; }
+  body.cmp-mode .tbl tr { display: table-row !important; padding: 0 !important; }
+  body.cmp-mode .tbl td, body.cmp-mode .tbl th { display: table-cell !important; padding: 4px 6px !important; border-bottom: 1px solid #e2e8f0 !important; }
+  body.cmp-mode .tbl td.n, body.cmp-mode .tbl th.n { text-align: right !important; }
+  body.cmp-mode .tbl td[data-l]::before { content: none !important; }
+  body.cmp-mode .ctbl .bar2 { display: grid !important; }
 }
 #cmp .kpis { grid-template-columns: repeat(3, 1fr); }
 #cmp .kpi .val { font-size: 28px; }
@@ -732,7 +751,8 @@ $('#pdfBtn').addEventListener('click', () => {
   const ky = $('#ky') ? $('#ky').selectedOptions[0].textContent : '';
   $('#pdfMeta').textContent = `Xuất ngày ${new Date().toLocaleDateString('vi-VN')} · Kỳ so sánh: ${ky}` + (loc ? ` · Bộ lọc: ${loc}` : '');
   const t = document.title; document.title = t.replace(/\s*–\s*/g, ' ') + ' ' + new Date().toISOString().slice(0, 10);
-  window.print(); document.title = t;
+  window.addEventListener('afterprint', () => { document.title = t; }, { once: true });
+  setTimeout(() => window.print(), 300);  // đợi trình duyệt dựng lại trang rồi mới mở hộp thoại In
 });
 // ===== chế độ So sánh 2025–2026 =====
 const A = r => r.y === NAM_CU;  // dòng năm trước
