@@ -318,6 +318,19 @@ body.cmp-mode main > :not(#cmp):not(.topbtns) { display: none !important; }
 .cmp-btn svg { width: 16px; height: 16px; }
 .cmp-btn:hover { filter: brightness(1.08); }
 body.cmp-mode .noc { display: none !important; }
+button.cmp-btn { border: 0; font-family: inherit; cursor: pointer; }
+.pdf-meta { display: none; }
+/* Xuất PDF trang so sánh: chỉ in phần so sánh, khổ A4 ngang */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.cmp-mode .side, body.cmp-mode .topbtns, body.cmp-mode .nav, body.cmp-mode .lang, body.cmp-mode .cmore, body.cmp-mode .acct, body.cmp-mode .acct-toast { display: none !important; }
+  body.cmp-mode .layout { grid-template-columns: minmax(0, 1fr) !important; }
+  body.cmp-mode .hero { padding: 10px 14px !important; }
+  body.cmp-mode .card, body.cmp-mode .kpi { box-shadow: none !important; break-inside: avoid; }
+  body.cmp-mode .pdf-meta { display: block; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  body.cmp-mode .scroll { overflow: visible !important; max-height: none !important; }
+}
 #cmp .kpis { grid-template-columns: repeat(3, 1fr); }
 #cmp .kpi .val { font-size: 28px; }
 #cmp .kpi .old { color: var(--muted); font-size: 13px; margin-top: 2px; }
@@ -392,7 +405,8 @@ font[style] { background: none !important; box-shadow: none !important; }
   </aside>
   <main class="main">
   <div class="topbtns"><button type="button" class="side-btn" id="sideBtn" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Ẩn bộ lọc</span></button>
-    <a class="cmp-btn" id="cmpBtn" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>So sánh 2025–2026</span></a></div>
+    <a class="cmp-btn" id="cmpBtn" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>So sánh 2025–2026</span></a>
+    <button type="button" class="cmp-btn cmpo" id="pdfBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg><span>Xuất PDF</span></button></div>
   <section class="card full" id="rank" hidden>
     <div class="bar" style="margin:0 0 10px"><div><h2 id="rankTitle"></h2><p class="cap" id="rankCap" style="margin:0"></p></div>
       <div class="row" style="gap:8px"><input type="search" id="rq" placeholder="Tìm trong danh sách…" style="flex:0 1 240px"><button id="rcsv" type="button">Tải Excel</button><a class="more-link" id="back" href="/trung-thau">‹ Về Dashboard</a></div></div>
@@ -402,6 +416,7 @@ font[style] { background: none !important; box-shadow: none !important; }
   <div class="kpis" id="kpis"></div>
 
   <div id="cmp" hidden>
+    <p class="pdf-meta" id="pdfMeta"></p>
     <div class="kpis" id="ck"></div>
     <section class="card full" data-c="blue">
       <h2><span class="hi" data-c="blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span id="cmT">Theo tháng</span></h2>
@@ -710,6 +725,15 @@ function saveXlsx(rows, name) {
   document.head.appendChild(s);
 }
 
+
+// Xuất PDF phần so sánh: dùng hộp thoại In của trình duyệt -> chọn "Lưu dưới dạng PDF"
+$('#pdfBtn').addEventListener('click', () => {
+  const loc = [...document.querySelectorAll('#active *')].map(e => e.children.length ? '' : e.textContent.trim()).filter(Boolean).join(' · ');
+  const ky = $('#ky') ? $('#ky').selectedOptions[0].textContent : '';
+  $('#pdfMeta').textContent = `Xuất ngày ${new Date().toLocaleDateString('vi-VN')} · Kỳ so sánh: ${ky}` + (loc ? ` · Bộ lọc: ${loc}` : '');
+  const t = document.title; document.title = t.replace(/\s*–\s*/g, ' ') + ' ' + new Date().toISOString().slice(0, 10);
+  window.print(); document.title = t;
+});
 // ===== chế độ So sánh 2025–2026 =====
 const A = r => r.y === NAM_CU;  // dòng năm trước
 const CS = r => r.ma_cdt || r.cdt;  // cơ sở: ghép theo mã định danh (tên đổi sau sáp nhập)
